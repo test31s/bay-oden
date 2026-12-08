@@ -28,6 +28,7 @@ button.ghost{background:rgba(0,0,0,.4);border-color:#a88}
 .volBox{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:14px;background:rgba(30,18,12,.85);border:1px solid #7a4a28;border-radius:12px;padding:8px 16px;font-size:14px}
 .volBox label{display:flex;align-items:center;gap:8px;white-space:nowrap}.volBox input{width:120px;accent-color:#ffcf6b}.volBox span{width:30px;text-align:right;color:#ffcf6b}
 #bMute{position:fixed;top:12px;right:12px;z-index:21;font-size:16px;padding:5px 10px;margin:0;background:rgba(30,18,12,.85);border:1px solid #a88;font-weight:normal}
+#sndPop{position:fixed;z-index:22;top:50px;right:12px;display:flex;flex-direction:column;gap:8px;background:rgba(30,18,12,.95);border:1px solid #7a4a28;border-radius:12px;padding:10px 14px;font-size:14px}#sndPop.hidden{display:none}#sndPop label{display:flex;align-items:center;gap:8px;white-space:nowrap}#sndPop input{width:120px;accent-color:#ffcf6b}#sndPop span{width:30px;text-align:right;color:#ffcf6b}#sndPop button{margin:0;font-size:13px;padding:5px 10px;font-weight:normal}
 body:has(#hud:not(.hidden)) #bMute{right:auto;left:calc(50% + 62px)}
 @media (max-width:700px){#bMute{top:108px;right:auto;left:104px;font-size:12px;padding:5px 9px}body:has(#hud:not(.hidden)) #bMute{left:104px}}
 #bTitle{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20;font-size:13px;padding:6px 14px;margin:0;background:rgba(30,18,12,.85);border:1px solid #a88;font-weight:normal}
@@ -223,7 +224,8 @@ body.touch #help{display:none}
   </div></div>
 </div>
 <button id="bTitle" class="hidden">⌂ タイトル</button>
-<button id="bMute" title="音のオン／オフ">🔊</button>
+<button id="bMute" title="音量設定">🔊</button>
+<div id="sndPop" class="hidden" onclick="event.stopPropagation()"><label>🎵 BGM<input type="range" id="pBgm" min="0" max="100" step="1"><span id="pBgmN"></span></label><label>🔔 効果音<input type="range" id="pSe" min="0" max="100" step="1"><span id="pSeN"></span></label><button id="pMute"></button></div>
 <div id="hud" class="hidden">
   <div class="pl" id="hudP"></div><div class="pl e" id="hudE"></div>
 </div>
@@ -238,6 +240,8 @@ const SND=(()=>{
   let ctx=null,master,bgmBus,seBus,noiseBuf,muted=localStorage.getItem('bayoden_mute')==='1';
   const vol={bgm:+(localStorage.getItem('bayoden_vol_bgm')??1),se:+(localStorage.getItem('bayoden_vol_se')??1)}; // 0〜100
   const BGM_MAX=.45,SE_MAX=.75;
+  // 実測した各曲の音の大きさから、どの曲も同じくらいの音量に聞こえるよう補正
+  const LV={title:0.97,story:2.84,build:1.98,menu:2.83,fight:0.27,boss1:0.32,boss:0.51,ending:0.77};
   let want=null,cur=null,timer=null,step=0,nextT=0;
   const mtof=m=>440*Math.pow(2,(m-69)/12);
   function init(){
@@ -333,7 +337,7 @@ const SND=(()=>{
   function play(name,from=0){
     want=name;if(!ctx||ctx.state!=='running'){return}
     if(cur===name)return;
-    cur=name;step=from;
+    cur=name;step=from;bgmBus.gain.setTargetAtTime(busGain('bgm'),ctx.currentTime,.05);
     // 前の曲のフェードアウト → 新しい曲
     
     nextT=ctx.currentTime+.08;clearInterval(timer);if(name)timer=setInterval(tick,40);
@@ -363,8 +367,10 @@ const SND=(()=>{
     simmer(){const t=now();for(let i=0;i<8;i++)tone(seBus,{type:'sine',f:300+Math.random()*500,glide:900,t:t+i*.06+Math.random()*.03,dur:.07,vol:.12})},
   };
   function setMute(m){muted=m;localStorage.setItem('bayoden_mute',m?'1':'0');if(master)master.gain.setTargetAtTime(m?0:1,ctx.currentTime,.05)}
-  function setVol(k,v){vol[k]=v;localStorage.setItem('bayoden_vol_'+k,v);if(ctx)(k==='bgm'?bgmBus:seBus).gain.setTargetAtTime((k==='bgm'?BGM_MAX:SE_MAX)*v/100,ctx.currentTime,.03)}
-  return {vol,setVol,bgm:play,stopBgm:stop,se:(n,...a)=>{if(ok()&&se[n])se[n](...a)},get muted(){return muted},setMute};
+  // 曲ごとの音量差をそろえる係数（LV）を掛ける
+  const busGain=k=>k==='bgm'?BGM_MAX*vol.bgm/100*((cur&&LV[cur])||1):SE_MAX*vol.se/100;
+  function setVol(k,v){vol[k]=v;localStorage.setItem('bayoden_vol_'+k,v);if(ctx)(k==='bgm'?bgmBus:seBus).gain.setTargetAtTime(busGain(k),ctx.currentTime,.03)}
+  return {LV,get bus(){return bgmBus},get ctx(){return ctx},vol,setVol,bgm:play,stopBgm:stop,se:(n,...a)=>{if(ok()&&se[n])se[n](...a)},get muted(){return muted},setMute};
 })();
 import * as THREE from 'three';
 document.getElementById('loading').remove();
@@ -1043,13 +1049,19 @@ phase='title';show('title');loop();
 window.__game={snd:SND,openNikomi,pickAug,showResult,set results(v){results=v},shootAt(p){power=p;shoot()},get run(){return run},get P(){return P},get E(){return E},get phase(){return phase},PARTS,STAGES,startMatch,shoot,calc,setStage:s=>stage=s,keys,setParts:p=>myParts=p,
   simulate(maxT=90,ctl){let t=0;while(phase==='fight'&&t<maxT){if(ctl)ctl(P,E,keys,onSpace);physics(1/60);checkEnd();t+=1/60}return {t:+t.toFixed(1),...results,pHp:P.hp|0,eHp:E.hp|0,pSpin:P.spin|0,eSpin:E.spin|0,pState:P.state,eState:E.state}}};
 SND.bgm('title'); // 最初のタップで鳴り始める
-// タイトル画面の音量スライダー（効果音は離したときに試し鳴らし）
-for(const [id,k] of [['vBgm','bgm'],['vSe','se']]){const el=$(id),n=$(id+'N');el.value=SND.vol[k];n.textContent=SND.vol[k];
-  el.addEventListener('input',()=>{SND.setVol(k,+el.value);n.textContent=el.value;if(SND.muted&&+el.value>0){SND.setMute(false);$('bMute').textContent='🔊'}});
+// 音量スライダー（タイトル画面とゲーム中の🔊パネルで共通。効果音は離したときに試し鳴らし）
+const VOLS=[['vBgm','bgm'],['vSe','se'],['pBgm','bgm'],['pSe','se']];
+const syncVol=()=>{for(const [id,k] of VOLS){$(id).value=SND.vol[k];$(id+'N').textContent=SND.vol[k]}$('bMute').textContent=SND.muted?'🔇':'🔊';$('pMute').textContent=SND.muted?'🔇 ミュート中（押して解除）':'🔊 ミュートする'};
+for(const [id,k] of VOLS){const el=$(id);
+  el.addEventListener('input',()=>{SND.setVol(k,+el.value);if(SND.muted&&+el.value>0)SND.setMute(false);syncVol()});
   if(k==='se')el.addEventListener('change',()=>SND.se('pick',2))}
-// ボタン共通のクリック音・ミュート切替
-addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.closest('#nkRows')&&!b.classList.contains('reroll')&&b.id!=='bMute')SND.se('click')},true);
-{const m=$('bMute');const draw=()=>m.textContent=SND.muted?'🔇':'🔊';draw();m.addEventListener('click',e=>{e.stopPropagation();SND.setMute(!SND.muted);draw()})}
+syncVol();
+// ボタン共通のクリック音
+addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.closest('#nkRows')&&!b.classList.contains('reroll')&&b.id!=='bMute'&&b.id!=='pMute')SND.se('click')},true);
+// 🔊ボタンで音量パネルを開閉（外側を押すと閉じる）
+$('bMute').addEventListener('click',e=>{e.stopPropagation();$('sndPop').classList.toggle('hidden');const r=$('bMute').getBoundingClientRect();const p=$('sndPop');p.style.top=(r.bottom+6)+'px';p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.right-p.offsetWidth))+'px';p.style.right='auto'});
+$('pMute').addEventListener('click',e=>{e.stopPropagation();SND.setMute(!SND.muted);syncVol()});
+addEventListener('pointerdown',e=>{if(!e.target.closest('#sndPop,#bMute'))$('sndPop').classList.add('hidden')},true);
 </script>
 </body>
 </html>

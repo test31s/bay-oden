@@ -808,7 +808,9 @@ function physics(dt){
       const vn=P.vel.clone().sub(E.vel).dot(n);
       if(vn>.3&&P.hitCd<=0){
         const imp=Math.max(0,vn)*1.25/(1/P.m+1/E.m)+.028*(P.spin+E.spin);
-        P.vel.addScaledVector(n,-imp/P.m);E.vel.addScaledVector(n,imp/E.m);
+        // 大きさ補正：小さいほど飛ばされやすい（大きさ0.5→2倍、1.45→約0.69倍）
+        const kbP=1/P.mod.size,kbE=1/E.mod.size;
+        P.vel.addScaledVector(n,-imp/P.m*kbP);E.vel.addScaledVector(n,imp/E.m*kbE);
         const power=Math.max(0,vn)*2+.05;
         const wr=Math.sqrt(E.m/P.m); // 重いほど受けるダメージが減る
         const dP=(power*.8+.008*E.spin)*(10+E.atk)*.03*wr*P.mod.guard, dE=(power*.8+.008*P.spin)*(10+P.atk)*.03/wr*E.mod.guard;

@@ -25,6 +25,8 @@ button.ghost{background:rgba(0,0,0,.4);border-color:#a88}
 .box.story{width:min(680px,92vw);box-sizing:border-box}
 #storyText{height:150px;overflow:auto}
 @media (max-width:700px){#storyText{height:170px}}
+.volBox{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:14px;background:rgba(30,18,12,.85);border:1px solid #7a4a28;border-radius:12px;padding:8px 16px;font-size:14px}
+.volBox label{display:flex;align-items:center;gap:8px;white-space:nowrap}.volBox input{width:120px;accent-color:#ffcf6b}.volBox span{width:30px;text-align:right;color:#ffcf6b}
 #bMute{position:fixed;top:12px;right:12px;z-index:21;font-size:16px;padding:5px 10px;margin:0;background:rgba(30,18,12,.85);border:1px solid #a88;font-weight:normal}
 body:has(#hud:not(.hidden)) #bMute{right:auto;left:calc(50% + 62px)}
 @media (max-width:700px){#bMute{top:108px;right:auto;left:104px;font-size:12px;padding:5px 9px}body:has(#hud:not(.hidden)) #bMute{left:104px}}
@@ -186,6 +188,7 @@ body.touch #help{display:none}
   <div id="title" class="screen hidden">
     <h1>ベイおでん</h1><div class="sub">— 回せ、煮込め、日本一 —</div>
     <button id="bStart">ストーリーをはじめる</button>
+    <div class="volBox" onclick="event.stopPropagation()"><label>🎵 BGM<input type="range" id="vBgm" min="0" max="100" step="5"><span id="vBgmN"></span></label><label>🔔 効果音<input type="range" id="vSe" min="0" max="100" step="5"><span id="vSeN"></span></label></div>
     <div class="box" style="margin-top:24px;font-size:14px;line-height:1.7">
       おでんを串に組み合わせて回し、吊るされた皿の上で戦わせよう。<br>
       相手を<b>崩す</b>（耐久0）、<b>皿から落とす</b>、<b>先に回転が止まる</b>と勝負あり。<br>
@@ -233,6 +236,8 @@ body.touch #help{display:none}
 // ---- サウンド（BGM・効果音をすべてコードで生成。音声ファイルなし）----
 const SND=(()=>{
   let ctx=null,master,bgmBus,seBus,noiseBuf,muted=localStorage.getItem('bayoden_mute')==='1';
+  const vol={bgm:+(localStorage.getItem('bayoden_vbgm')??70),se:+(localStorage.getItem('bayoden_vse')??80)}; // 0〜100
+  const BGM_MAX=.45,SE_MAX=.75;
   let want=null,cur=null,timer=null,step=0,nextT=0;
   const mtof=m=>440*Math.pow(2,(m-69)/12);
   function init(){
@@ -240,8 +245,8 @@ const SND=(()=>{
     ctx=new (window.AudioContext||window.webkitAudioContext)();
     master=ctx.createGain();master.gain.value=muted?0:1;master.connect(ctx.destination);
     const comp=ctx.createDynamicsCompressor();comp.connect(master);
-    bgmBus=ctx.createGain();bgmBus.gain.value=.32;bgmBus.connect(comp);
-    seBus=ctx.createGain();seBus.gain.value=.6;seBus.connect(comp);
+    bgmBus=ctx.createGain();bgmBus.gain.value=BGM_MAX*vol.bgm/100;bgmBus.connect(comp);
+    seBus=ctx.createGain();seBus.gain.value=SE_MAX*vol.se/100;seBus.connect(comp);
     noiseBuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   }
   function unlock(){init();if(ctx.state==='suspended')ctx.resume();if(want&&cur!==want)play(want)}
@@ -308,7 +313,7 @@ const SND=(()=>{
     if(cur===name)return;
     cur=name;step=0;
     // 前の曲のフェードアウト → 新しい曲
-    bgmBus.gain.cancelScheduledValues(ctx.currentTime);bgmBus.gain.setValueAtTime(.32,ctx.currentTime);
+    
     nextT=ctx.currentTime+.08;clearInterval(timer);if(name)timer=setInterval(tick,40);
   }
   function stop(){want=null;cur=null;clearInterval(timer)}
@@ -336,7 +341,8 @@ const SND=(()=>{
     simmer(){const t=now();for(let i=0;i<8;i++)tone(seBus,{type:'sine',f:300+Math.random()*500,glide:900,t:t+i*.06+Math.random()*.03,dur:.07,vol:.12})},
   };
   function setMute(m){muted=m;localStorage.setItem('bayoden_mute',m?'1':'0');if(master)master.gain.setTargetAtTime(m?0:1,ctx.currentTime,.05)}
-  return {bgm:play,stopBgm:stop,se:(n,...a)=>{if(ok()&&se[n])se[n](...a)},get muted(){return muted},setMute};
+  function setVol(k,v){vol[k]=v;localStorage.setItem('bayoden_v'+k,v);if(ctx)(k==='bgm'?bgmBus:seBus).gain.setTargetAtTime((k==='bgm'?BGM_MAX:SE_MAX)*v/100,ctx.currentTime,.03)}
+  return {vol,setVol,bgm:play,stopBgm:stop,se:(n,...a)=>{if(ok()&&se[n])se[n](...a)},get muted(){return muted},setMute};
 })();
 import * as THREE from 'three';
 document.getElementById('loading').remove();
@@ -1013,6 +1019,10 @@ phase='title';show('title');loop();
 window.__game={openNikomi,pickAug,showResult,set results(v){results=v},shootAt(p){power=p;shoot()},get run(){return run},get P(){return P},get E(){return E},get phase(){return phase},PARTS,STAGES,startMatch,shoot,calc,setStage:s=>stage=s,keys,setParts:p=>myParts=p,
   simulate(maxT=90,ctl){let t=0;while(phase==='fight'&&t<maxT){if(ctl)ctl(P,E,keys,onSpace);physics(1/60);checkEnd();t+=1/60}return {t:+t.toFixed(1),...results,pHp:P.hp|0,eHp:E.hp|0,pSpin:P.spin|0,eSpin:E.spin|0,pState:P.state,eState:E.state}}};
 SND.bgm('title'); // 最初のタップで鳴り始める
+// タイトル画面の音量スライダー（効果音は離したときに試し鳴らし）
+for(const [id,k] of [['vBgm','bgm'],['vSe','se']]){const el=$(id),n=$(id+'N');el.value=SND.vol[k];n.textContent=SND.vol[k];
+  el.addEventListener('input',()=>{SND.setVol(k,+el.value);n.textContent=el.value;if(SND.muted&&+el.value>0){SND.setMute(false);$('bMute').textContent='🔊'}});
+  if(k==='se')el.addEventListener('change',()=>SND.se('pick',2))}
 // ボタン共通のクリック音・ミュート切替
 addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.closest('#nkRows')&&!b.classList.contains('reroll')&&b.id!=='bMute')SND.se('click')},true);
 {const m=$('bMute');const draw=()=>m.textContent=SND.muted?'🔇':'🔊';draw();m.addEventListener('click',e=>{e.stopPropagation();SND.setMute(!SND.muted);draw()})}

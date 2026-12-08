@@ -43,6 +43,8 @@ button.ghost{background:rgba(0,0,0,.4);border-color:#a88}
 .nkBar .o{position:absolute;inset:0 auto 0 0;background:#b07a3a}.nkBar .n{position:absolute;top:0;bottom:0;background:#ffcf6b;box-shadow:0 0 8px #ffcf6b}
 .nkRow button{margin:0;min-width:0;padding:0;width:44px;height:40px;font-size:24px;border-radius:50%;line-height:1}
 .nkRow .val{font-size:14px;text-align:right;color:#ffcf6b;font-weight:bold}.nkRow .val small{display:block;font-size:10px;color:#a88;font-weight:normal}
+#nkInfo{font-size:13px;color:#f0dcc0;background:#3a2418;border-radius:8px;padding:7px 10px;min-height:36px;box-sizing:border-box;display:flex;align-items:center}
+.nkRow .ic,.nkRow .nm{cursor:help}.nkRow.sel{background:#3a241880;border-radius:8px}
 #nkCarry{font-size:12px;color:#ffcf6b;text-align:center;min-height:16px;margin-top:4px}
 .nkBtns button{width:220px;margin:0}#nkReset{width:130px}
 .nkBtns{display:flex;gap:10px;justify-content:center;margin-top:14px}
@@ -174,6 +176,7 @@ body.touch #help{display:none}
   <div id="nikomi" class="screen hidden"><div class="nkBox">
     <div class="nkHead"><span class="nkNoren">煮込み</span><div class="nkSub">出汁の素を具に注いで、おでんを好きに育てよう</div></div>
     <div class="nkPot"><div class="nkPotLbl">出汁の素</div><div id="nkDrops"></div><div id="nkLeft"></div></div>
+    <div id="nkInfo">ℹ アイコンや名前をタップ（マウスを乗せる）と説明が出ます</div>
     <div id="nkRows"></div>
     <div class="nkBtns"><button id="nkReset" class="sub">やり直す</button><button id="nkOk">煮込んで決定 ▶</button></div>
     <div id="nkCarry"></div>
@@ -502,12 +505,12 @@ const MAX_TRIES=3;
 // ---- 煮込み（勝利後の能力強化）----
 // 勝つたびに1回。選べる種類と上昇幅は勝利数に応じて増える（1勝目は1種類のみ）
 const NIKOMI=[
-  {k:'hp',   name:'耐久',    icon:'🛡️'},
-  {k:'atk',  name:'攻撃',    icon:'🌶️'},
-  {k:'w',    name:'重さ',    icon:'⚖️'},
-  {k:'stam', name:'持久',    icon:'⏳'},
-  {k:'spin', name:'初期回転',icon:'🌀'},
-  {k:'speed',name:'移動速度',icon:'⚡'},
+  {k:'hp',   name:'耐久',    icon:'🛡️',d:'最大耐久が増える。ぶつかり合いで崩れにくくなる'},
+  {k:'atk',  name:'攻撃',    icon:'🌶️',d:'ぶつかったとき相手に与えるダメージが増える'},
+  {k:'w',    name:'重さ',    icon:'⚖️',d:'重くなり、弾き飛ばされにくく相手を押し出しやすくなる'},
+  {k:'stam', name:'持久',    icon:'⏳',d:'回転が時間で減りにくくなり、長く回り続けられる'},
+  {k:'spin', name:'初期回転',icon:'🌀',d:'発射したときの回転が増える（回転が多いほど攻撃も強い）'},
+  {k:'speed',name:'移動速度',icon:'⚡',d:'皿の上を素早く動け、寄せ・体当たりがしやすくなる'},
 ];
 const NK_STEP=5;              // 出汁の素1つで +5%
 const NK_WIN=3,NK_LOSE=1;     // 勝利で3つ・敗北で1つもらえる（余りは持ち越し）
@@ -742,10 +745,11 @@ function openNikomi(cont,retry){
     $('nkLeft').textContent='×'+l;
     const MAX=60; // バーの満タン目安（％）
     $('nkRows').innerHTML=NIKOMI.map(n=>{const o=run.boost[n.k],a=add[n.k]*NK_STEP;
-      return `<div class="nkRow"><div class="ic">${n.icon}</div><div class="nm">${n.name}</div>
+      return `<div class="nkRow" data-k="${n.k}"><div class="ic">${n.icon}</div><div class="nm">${n.name}</div>
        <div class="nkBar"><i class="o" style="width:${Math.min(100,o/MAX*100)}%"></i><i class="n" style="left:${Math.min(100,o/MAX*100)}%;width:${Math.max(0,Math.min(100-o/MAX*100,a/MAX*100))}%"></i></div>
        <button class="sub" data-k="${n.k}" data-d="-1" ${add[n.k]?'':'disabled'}>−</button><button data-k="${n.k}" data-d="1" ${l?'':'disabled'}>＋</button>
        <div class="val">+${o+a}%${a?`<small>(+${a})</small>`:''}</div></div>`}).join('');
+    $('nkRows').querySelectorAll('.nkRow').forEach(row=>{const n=NIKOMI.find(x=>x.k===row.dataset.k);const sh=e=>{e.stopPropagation();$('nkRows').querySelectorAll('.nkRow').forEach(x=>x.classList.toggle('sel',x===row));$('nkInfo').innerHTML=`<b style="color:#ffcf6b;margin-right:6px">${n.icon} ${n.name}</b>${n.d}（1個で +${NK_STEP}%）`};for(const el of row.querySelectorAll('.ic,.nm')){el.onmouseenter=sh;el.onclick=sh}});
     $('nkRows').querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();add[b.dataset.k]+=+b.dataset.d;draw()});
     $('nkCarry').textContent=l?`使わなかった出汁の素 ${l}個は次に持ち越します`:'';
   };

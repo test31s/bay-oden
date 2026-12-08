@@ -79,9 +79,9 @@ button.reroll{font-size:13px;padding:5px 14px;margin:0;background:#4a3424;border
 .tierBadge{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:bold;padding:1px 12px;border-radius:10px;white-space:nowrap}
 .augTier{display:inline-block;margin:6px 0 0;padding:3px 18px;border-radius:14px;font-size:15px}
 /* 梅：素朴な紅梅 */
-.augCard.t0{background:#3a2418;border-color:#d98aa0}.t0 .tierBadge,.augTier.t0{background:#d98aa0;color:#3a1a22}
+.augCard.t0{background:#2a1d16;border-color:#5e4a40}.augCard.t0 b{color:#d8c4a8}.augCard.t0 .ai{filter:saturate(.6)}.t0 .tierBadge,.augTier.t0{background:#5e4a40;color:#d8c4a8}
 /* 竹：青竹の緑 */
-.augCard.t1{background:linear-gradient(#2c3a20,#22301a);border:3px solid #7fc06a;box-shadow:0 0 10px #7fc06a55}.t1 .tierBadge,.augTier.t1{background:linear-gradient(#a6e08c,#5a9a46);color:#14280c}
+.augCard.t1{background:#24261a;border:2px solid #5f7a4c}.augCard.t1 b{color:#e0d6a8}.t1 .tierBadge,.augTier.t1{background:#5f7a4c;color:#e8eed8}
 /* 松：深緑に金縁 */
 .augCard.t2{background:linear-gradient(#173a2c,#0e2a1e);border:3px solid #e8c25a;box-shadow:0 0 16px #e8c25a88,inset 0 0 20px #e8c25a22}.t2 .tierBadge,.augTier.t2{background:linear-gradient(#fff1b0,#d9a63a);color:#3a2a00;box-shadow:0 0 8px #e8c25a}
 .augCard.t2 b{color:#ffe38a}
@@ -91,7 +91,7 @@ button.reroll{font-size:13px;padding:5px 14px;margin:0;background:#4a3424;border
 .augCard.t3{background:radial-gradient(circle at 50% 0,#4a2a08,#120806 70%);border:3px solid transparent;background-clip:padding-box;outline:3px solid #ffd34e;animation:kiwamiGlow 1.6s infinite}
 .augCard.t3 b{color:#fff3a0;text-shadow:0 0 8px #ffb400}
 .t3 .tierBadge,.augTier.t3{background:linear-gradient(90deg,#ff5a5a,#ffd34e,#5aff8a,#5ac8ff,#d05aff,#ff5a5a);color:#fff;text-shadow:0 1px 2px #000;animation:kiwami 3s linear infinite;font-size:15px}
-.augChip.t0{border-color:#d98aa0}.augChip.t1{border-color:#7fc06a}.augChip.t2{border-color:#e8c25a}.augChip.t3{border-color:#ffd34e;box-shadow:0 0 6px #ffd34e}
+.augChip.t0{border-color:#5e4a40}.augChip.t1{border-color:#5f7a4c}.augChip.t2{border-color:#e8c25a}.augChip.t3{border-color:#ffd34e;box-shadow:0 0 6px #ffd34e}
 .augChip{display:inline-block;background:#3a2418;border:1px solid #9b6bff;border-radius:10px;padding:2px 8px;margin:2px;font-size:12px}
 @media (max-width:700px){.augCard{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px}.augCard .ai{font-size:30px}.augCard b{margin:0}#augCards{gap:8px;margin:10px 0}}
 .tapHint{font-size:11px;color:#a88;text-align:right;margin-top:4px}
@@ -261,7 +261,10 @@ const STAGES=[
   {name:'おでん帝王・クロガネ',round:'全国大会 決勝 ボス',boss:1,parts:['lid','can','oni'],spin:116,aggr:.9,smart:1,mult:2.2,
    intro:[['ナレーション','ついに決勝。闇の大鍋から、ベイおでん界の帝王が姿を現した。'],['クロガネ','鍋ぶた、空き缶、鬼大根…強ければ具は何でもいい。それがベイおでんの真理だ。'],['クロガネ','屋台の情けなど、この鉄の串で粉々にしてくれる。'],['テツ','違う。おでんは食う人のためにある。この一回転で、それを証明してやる！']]},
 ];
+// 再挑戦あり（ノーマルエンド）
 const ENDING=[['クロガネ','……馬鹿な。俺の鉄串が…出汁のしみた大根に負けるだと…'],['テツ','（ひと口食べて）……うめぇ。俺のおでん、こんなにうまくなってたのか。'],['ナレーション','ベイおでん日本一の称号を得たテツの屋台には、翌日から長い行列ができたという。'],['ナレーション','～ 完 ～']];
+// 再挑戦なしで全勝（グッドエンド）
+const GOOD_ENDING=[['クロガネ','……一度も膝をつかずに、ここまで来たというのか。'],['クロガネ','完敗だ。その串、その出汁……お前こそ本物のおでん職人だ。'],['テツ','（ひと口食べて）……あったけぇ。親父の味に、やっと追いついた気がする。'],['ナレーション','負け知らずで日本一に輝いたテツの屋台は「不敗の屋台」と呼ばれ、全国から客が押し寄せた。'],['ナレーション','その鍋の出汁は、今日も静かに、誇らしげに湯気を立てている。'],['ナレーション','～ 完 ～']];
 
 // ================= 3D シーン =================
 const renderer=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true});
@@ -733,7 +736,7 @@ function showResult(){
   show('result');
   // 勝利：煮込み →（決まった試合の後だけ）こだわり → 次の試合の会話 → そのまま試合
   const goNext=()=>{stage++;prog={type:'match',i:stage};story(STAGES[stage].intro,startMatch)};
-  if($('rNext'))$('rNext').onclick=()=>{clearOdens();if(last){story(ENDING,goTitle)}else{openNikomi(()=>AUG_AT.includes(stage)?pickAug(goNext):goNext())}};
+  if($('rNext'))$('rNext').onclick=()=>{clearOdens();if(last){story(run.tries<MAX_TRIES?ENDING:GOOD_ENDING,goTitle)}else{openNikomi(()=>AUG_AT.includes(stage)?pickAug(goNext):goNext())}};
   // 敗北（再挑戦あり）：煮込み → 同じ相手にそのまま再挑戦
   if($('rRetry'))$('rRetry').onclick=()=>{clearOdens();openNikomi(startMatch,true)};
   if($('rTitle'))$('rTitle').onclick=goTitle;

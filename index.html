@@ -269,7 +269,7 @@ const SND=(()=>{
   const kane=(t,v=1)=>{tone(bgmBus,{type:'square',f:1680,t,dur:.09,vol:.05*v});noise(bgmBus,{t,dur:.05,vol:.12*v,type:'bandpass',f:7000,q:3})};
   const shaker=(t,v=1)=>noise(bgmBus,{t,dur:.035,vol:.1*v,f:8000});
   // ---- BGM（和風の5音音階を8分音符で並べたパターン）----
-  const YO=[0,2,5,7,9],IN=[0,1,5,7,8],MIN=[0,3,5,7,10];
+  const YO=[0,2,5,7,9],IN=[0,1,5,7,8],MIN=[0,3,5,7,10];const BLU=[0,3,5,6,7,10];
   const TRACKS={
     // タイトル：和太鼓パンク（疾走パンク＋和太鼓・三味線風の速弾き）
     title:{bpm:172,root:59,sc:YO,ins:'pluck',gtr:1,mel:'7 . 7 . 9 . 7 5 | 4 . 5 . 7 . . . | 7 . 7 . 9 . 10 9 | 7 . . . . . . . | 5 . 5 . 7 . 5 4 | 2 . 4 . 5 . . . | 4 5 7 5 4 2 0 2 | 4 . . . 4 . 5 .',
@@ -290,15 +290,16 @@ const SND=(()=>{
     fight:{bpm:148,root:60,sc:YO,ins:'pluck',
       mel:'7 7 9 7 5 . 7 . | 9 . 8 . 7 . 5 . | 4 4 5 7 5 . 4 . | 2 . 4 . 5 . . . | 7 7 9 7 5 . 7 . | 10 . 9 . 8 . 7 . | 9 8 7 5 4 5 7 . | 5 . . . 5 . 7 .',
       bass:'0 0 . 0 3 . 3 . | 2 2 . 2 4 . 4 .',drum:'T s k s T T k s | T s k s T s k k'},
-    boss:{bpm:156,root:57,sc:IN,ins:'pluck',
-      mel:'5 . 6 5 3 . 2 . | 3 . 5 . 6 . 7 . | 8 . 7 6 5 . 6 . | 5 . 3 . 2 . . . | 5 5 6 5 3 . 2 . | 0 . 1 . 2 . 3 . | 7 6 5 3 2 3 5 . | 6 . 5 . 7 . . .',
-      bass:'0 0 0 0 1 1 1 1 | 0 0 0 0 4 4 3 3',drum:'T k T s T k T T | T k T s T T k k'},
+    // 最終ボス（第10試合）：ヘヴィリフのロング構成（イントロ→A→B→サビ→A2→サビ2→間奏→ラストサビ）、サビは転調して駆け上がる
+    boss:{bpm:176,root:52,sc:MIN,ins:'lead',gtr:1,
+      mel:'. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 0 0 2 . 0 0 3 2 0 . 4 . 3 . 2 . 0 0 2 . 0 0 3 2 5 . 4 . 3 2 1 . 0 0 2 . 0 0 3 2 0 . 4 . 3 . 2 . 5 5 6 . 5 5 7 6 8 . 7 . 6 . 5 . 3 - - - 4 - - - 5 - - - 6 - - - 5 - 4 - 3 - 2 - 4 - - - - - - - 5 - - - 6 - - - 7 - - - 8 - - - 9 - 8 - 7 - 6 - 7 - - - . . . . 9 9 10 9 7 9 10 12 11 10 9 7 6 7 9 . 9 9 10 9 7 9 12 14 12 11 10 9 10 . 9 . 12 12 11 10 9 10 11 12 14 12 11 10 9 . 7 . 10 10 9 7 6 7 9 10 9 . . . 7 . 9 . 2 2 4 . 2 2 5 4 2 . 6 . 5 . 4 . 2 2 4 . 2 2 5 4 7 . 6 . 5 4 3 . 2 2 4 . 2 2 5 4 2 . 6 . 5 . 4 . 7 7 8 . 7 7 9 8 10 . 9 . 8 . 7 . 9 9 10 9 7 9 10 12 11 10 9 7 6 7 9 . 9 9 10 9 7 9 12 14 12 11 10 9 10 . 9 . 12 14 15 14 12 14 15 17 15 14 12 11 12 . 14 . 15 15 14 12 11 12 14 15 14 . . . 12 . 14 . 0 - - - - - - - 1 - - - - - - - 0 - - - - - - - 3 - - - 2 - - - 5 - - - - - - - 6 - - - - - - - 7 - 8 - 9 - 10 - 12 - - - - - - - 11 11 12 11 9 11 12 14 13 12 11 9 8 9 11 . 11 11 12 11 9 11 14 16 14 13 12 11 12 . 11 . 14 14 13 12 11 12 13 14 16 14 13 12 11 . 9 . 12 12 11 9 8 9 11 12 11 . . . 9 . 11 .',
+      bass:'0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2 2 2 2 3 3 3 3 4 4 4 4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2 2 2 2 3 3 3 3 4 4 4 4 3 3 3 3 3 3 3 3 4 4 4 4 4 4 4 4 2 2 2 2 2 2 2 2 4 4 4 4 4 4 4 4 3 3 3 3 3 3 3 3 4 4 4 4 4 4 4 4 2 2 2 2 2 2 2 2 4 4 4 4 4 4 4 4 5 5 5 5 5 5 5 5 4 4 4 4 4 4 4 4 2 2 2 2 2 2 2 2 6 6 6 6 6 6 6 6 5 5 5 5 5 5 5 5 4 4 4 4 4 4 4 4 2 2 2 2 2 2 2 2 6 6 6 6 6 6 6 6 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 4 4 4 4 4 4 4 4 3 3 3 3 4 4 4 4 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 4 4 4 4 4 4 4 4 3 3 3 3 4 4 4 4 5 5 5 5 5 5 5 5 4 4 4 4 4 4 4 4 2 2 2 2 2 2 2 2 6 6 6 6 6 6 6 6 5 5 5 5 5 5 5 5 4 4 4 4 4 4 4 4 2 2 2 2 2 2 2 2 6 6 6 6 6 6 6 6 0 . . . . . . . 1 . . . . . . . 0 . . . . . . . 3 . . . 2 . . . 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 2 2 2 2 3 3 3 3 4 4 4 4 4 4 4 4 7 7 7 7 7 7 7 7 6 6 6 6 6 6 6 6 4 4 4 4 4 4 4 4 8 8 8 8 8 8 8 8 7 7 7 7 7 7 7 7 6 6 6 6 6 6 6 6 4 4 4 4 4 4 4 4 8 8 8 8 8 8 8 8',drum:'K . . . K . . . K . K . K . K . K K K K K K K K S S S S S S S S C h S h K K S h K h S h K K S h K h S h K K S h K h S h K K S S C h S h K K S h K h S h K K S h K h S h K K S h K h S h K K S S C . . . S . . . K . K . S . . . K . . . S . . . K . K . S . . . K . . . S . . . K . K . S . K . K . K . S . K . S S S S S S S S C S K S K S K S K S K S K S K S C S K S K S K S K S K S S S S S C S K S K S K S K S K S K S K S C S K S K S K S K S K S S S S S C h S h K K S h K h S h K K S h K h S h K K S h K h S h K K S S C h S h K K S h K h S h K K S h K h S h K K S h K h S h K K S S C S K S K S K S K S K S K S K S C S K S K S K S K S K S S S S S C S K S K S K S K S K S K S K S C S K S K S K S K S K S S S S S T . . . . . . . T . . . . . . . T . . . . . T . T . . . T . T . K . K . S . K . K . K . S . K . K S K S K S K S S S S S S S S S C S K S C S K S C S K S C S K S C S K S C S K S C S S S S S S S C S K S C S K S C S K S C S K S C S K S C S K S C S S S S S S S'},
     menu:{bpm:84,root:62,sc:YO,ins:'koto',
       mel:'7 . 5 . 4 . 5 . | 7 . . . 9 . . . | 8 . 7 . 5 . 4 . | 5 . . . . . . . | 4 . 5 . 7 . 5 . | 4 . 2 . 0 . . . | 2 . 4 . 5 . 4 . | 2 . . . . . . .',
       bass:'0 . . . 3 . . . | 2 . . . 4 . . .',drum:'s . . . k . . . | s . . . k . s .'},
   };
   for(const k in TRACKS){const tr=TRACKS[k];for(const p of['mel','bass','drum','comp'])if(tr[p])tr[p]=tr[p].replace(/\|/g,'').trim().split(/\s+/)}
-  const deg=(tr,n,oct=0)=>{n=+n;return tr.root+oct*12+tr.sc[((n%5)+5)%5]+12*Math.floor(n/5)};
+  const deg=(tr,n,oct=0)=>{n=+n;const L=tr.sc.length;return tr.root+oct*12+tr.sc[((n%L)+L)%L]+12*Math.floor(n/L)};
   let shaper=null;
   function distTone(f,t,dur,vol,type='sawtooth'){ // 歪ませたギター風
     if(!shaper){shaper=ctx.createWaveShaper();const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;c[i]=Math.tanh(x*6)}shaper.curve=c;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;shaper.connect(lp);lp.connect(bgmBus)}
@@ -327,10 +328,10 @@ const SND=(()=>{
       step++;nextT+=s8;
     }
   }
-  function play(name){
+  function play(name,from=0){
     want=name;if(!ctx||ctx.state!=='running'){return}
     if(cur===name)return;
-    cur=name;step=0;
+    cur=name;step=from;
     // 前の曲のフェードアウト → 新しい曲
     
     nextT=ctx.currentTime+.08;clearInterval(timer);if(name)timer=setInterval(tick,40);

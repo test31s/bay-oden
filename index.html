@@ -861,7 +861,7 @@ function loop(){
   // カメラ
   let want=new THREE.Vector3(0,7.6,9.2),look=new THREE.Vector3(0,0,0);
   if(phase==='title'){want.set(Math.cos(t*.15)*11,6,Math.sin(t*.15)*11)}
-  if(phase==='custom'){want.set(1.2+Math.cos(t*.4)*4.2,2.4,Math.sin(t*.4)*4.2);look.set(1.2,.9,0);
+  if(phase==='custom'){want.set(1.2+Math.cos(t*.12)*4.2,2.4,Math.sin(t*.12)*4.2);look.set(1.2,.9,0);
     if(innerWidth<=700)camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*.22,innerWidth,innerHeight);
     else camera.setViewOffset(innerWidth,innerHeight,-Math.min(220,innerWidth*.3),0,innerWidth,innerHeight)}
   else if(camera.view&&camera.view.enabled)camera.clearViewOffset();

@@ -23,6 +23,19 @@ button.ghost{background:rgba(0,0,0,.4);border-color:#a88}
 #story{cursor:pointer}
 #bTitle{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20;font-size:13px;padding:6px 14px;margin:0;background:rgba(30,18,12,.85);border:1px solid #a88;font-weight:normal}
 @media (max-width:700px){#bTitle{top:108px;left:6px;transform:none;font-size:12px;padding:5px 10px}}
+.augCards2{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.augCards2 .augCard{width:150px;border-color:#e0a23a}
+.prog{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:14px;flex-wrap:wrap}
+.pn{display:flex;align-items:center;justify-content:center;color:#cbb;opacity:.55}
+.pn.m{width:30px;height:30px;border-radius:50%;background:#3a2418;border:2px solid #8a6a4a;font-size:13px;font-weight:bold}
+.pn.m.boss{border-color:#ff5a3a;background:#4a1810}
+.pn.a{width:14px;height:14px;transform:rotate(45deg);background:#3a2a4a;border:1px solid #9b6bff;font-size:0}
+.pn.done{opacity:1;background:#7a4a1a;color:#fff}
+.pn.a.done{background:#7b52d6}
+.pn.cur{opacity:1;box-shadow:0 0 0 3px #ffcf6b,0 0 14px #ffcf6b;color:#fff}
+.progLbl{font-size:12px;color:#e8cfa8;margin-top:6px;text-align:center}
+.progLbl span{color:#a88;margin-left:8px}
+@media (max-width:700px){.pn.m{width:22px;height:22px;font-size:10px}.pn.a{width:10px;height:10px}.prog{gap:3px}.augCards2 .augCard{width:100%}}
 #augCards{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:16px 0}
 .augCard{width:200px;background:#3a2418;border:2px solid #9b6bff;border-radius:12px;padding:14px;cursor:pointer;transition:transform .1s}
 .augCard:hover{transform:translateY(-4px);background:#4a2e1e}
@@ -111,12 +124,12 @@ body.touch #help{display:none}
       高速回転の摩擦でおでんは温まる。ちょうどよく煮えれば絶品に！
     </div>
   </div>
-  <div id="story" class="screen hidden"><div class="box story"><div id="storyText"></div><div style="text-align:right"><button id="bStoryNext">次へ ▶</button></div><div class="tapHint">画面タップでも進めます</div></div></div>
+  <div id="story" class="screen hidden"><div class="box story"><div id="storyText"></div><div style="text-align:right"><button id="bStoryNext">次へ ▶</button></div><div class="tapHint">画面タップでも進めます</div><div id="storyProg"></div></div></div>
   <div id="custom" class="screen hidden"><div class="box">
     <h2 style="margin:0 0 4px">おでんを組む</h2><div style="font-size:13px;color:#d9b48a">串に刺す具を上・中・下から選ぼう（同じ具も可）</div>
     <div id="slots"></div>
     <h3 style="margin:14px 0 6px;font-size:15px">性能</h3><div id="stats"></div>
-    <div style="margin-top:14px;text-align:center"><button id="bFight">この串で勝負！</button></div>
+    <div style="margin-top:14px;text-align:center"><button id="bFight">この串で挑む！</button><div style="font-size:12px;color:#d9b48a;margin-top:4px">※この串でストーリーの最後まで戦います（あとから組み直せません）</div></div>
   </div></div>
   <div id="result" class="screen hidden"><div class="box taste" id="resultBox"></div></div>
   <div id="aug" class="screen hidden"><div class="box" style="max-width:760px;text-align:center;max-height:92vh;overflow:auto">
@@ -124,6 +137,14 @@ body.touch #help{display:none}
     <div style="font-size:13px;color:#d9b48a">選んだ強化はゲームオーバーまで効果が続く（同じものは重ねがけ可）</div>
     <div id="augCards"></div>
     <div style="font-size:13px;margin-top:6px">所持オーグメント：<span id="augOwned"></span></div>
+    <div id="augProg"></div>
+  </div></div>
+  <div id="nikomi" class="screen hidden"><div class="box" style="max-width:820px;text-align:center;max-height:92vh;overflow:auto">
+    <h2 style="margin:0 0 4px;color:#ffcf6b">🍲 煮込み</h2>
+    <div style="font-size:13px;color:#d9b48a">おでんをじっくり煮込んで、能力を強化しよう（ゲームオーバーまで続く）</div>
+    <div id="nikomiInfo" style="font-size:14px;margin-top:8px"></div>
+    <div id="nikomiCards" class="augCards2"></div>
+    <div id="nikomiProg"></div>
   </div></div>
 </div>
 <button id="bTitle" class="hidden">⌂ タイトル</button>
@@ -148,21 +169,40 @@ const PARTS={
   tako:    {name:'たこ足',    hp:26,w:1.6,atk:16,stam:.9, r:.50,h:.42,desc:'脚がしなって攻撃力は最強クラス'},
   egg:     {name:'たまご',    hp:40,w:2.2,atk:4, stam:1.5,r:.37,h:.80,desc:'丸くて安定。回転がとても長持ち'},
   hanpen:  {name:'はんぺん',  hp:34,w:1.2,atk:9, stam:1.0,r:.53,h:.26,desc:'軽くて素早い。ただし飛ばされやすい'},
+  // ボス専用（選択不可）
+  can:     {name:'空き缶',    hp:46,w:2.4,atk:14,stam:1.1,r:.42,h:.72,boss:1},
+  oni:     {name:'鬼大根',    hp:62,w:3.6,atk:15,stam:1.0,r:.64,h:.5, boss:1},
+  lid:     {name:'鍋ぶた',    hp:44,w:3.2,atk:11,stam:1.2,r:.74,h:.16,boss:1},
 };
 function calc(parts){
   const s={hp:0,w:.6,atk:0,stam:0,r:0};
   for(const p of parts){const d=PARTS[p];s.hp+=d.hp;s.w+=d.w;s.atk+=d.atk;s.stam+=d.stam/parts.length;s.r=Math.max(s.r,d.r)}
   return s;
 }
+// 全10ステージ（mult＝敵の耐久・攻撃の倍率、boss＝ボス専用のいかついおでん）
 const STAGES=[
-  {name:'屋台仲間・ゲン',parts:['hanpen','chikuwa','daikon'],spin:95,aggr:.55,smart:0,
-   intro:[['テツ','……今月も赤字か。このままじゃ屋台をたたむしかねぇ。'],['ゲン','よう、テツさん！聞いたかい？「ベイおでん日本一決定戦」の地区予選が商店街であるってよ。'],['ゲン','回して熱々、ぶつけてさらに熱々。腕のいい奴のおでんは、そりゃあもう絶品になるらしい。'],['テツ','おでんを…回す？ ……面白ぇ。修行のつもりで出てやろうじゃねぇか！'],['ゲン','まずは俺が相手だ。手加減しねぇぞ！']]},
-  {name:'料亭の若旦那・キョウスケ',parts:['konnyaku','tako','egg'],spin:98,aggr:.7,smart:.5,
+  {name:'屋台仲間・ゲン',round:'商店街予選 1回戦',parts:['hanpen','chikuwa','daikon'],spin:92,aggr:.5,smart:0,mult:1,
+   intro:[['テツ','……今月も赤字か。このままじゃ屋台をたたむしかねぇ。'],['ゲン','よう、テツさん！聞いたかい？「ベイおでん日本一決定戦」の予選が商店街であるってよ。'],['ゲン','回して熱々、ぶつけてさらに熱々。腕のいい奴のおでんは、そりゃあもう絶品になるらしい。'],['テツ','おでんを…回す？ ……面白ぇ。修行のつもりで出てやろうじゃねぇか！'],['ゲン','まずは俺が相手だ。手加減しねぇぞ！']]},
+  {name:'八百屋の娘・ナツ',round:'商店街予選 2回戦',parts:['daikon','egg','chikuwa'],spin:96,aggr:.6,smart:.2,mult:1.08,
+   intro:[['ナツ','その大根、うちの店で買ったやつでしょ？'],['ナツ','野菜の目利きなら負けないよ。いい大根は回してもブレないんだから！'],['テツ','ほう…言うじゃねぇか、嬢ちゃん。']]},
+  {name:'銭湯の番台・トメ吉',round:'商店街予選 準決勝',parts:['konnyaku','hanpen','egg'],spin:100,aggr:.65,smart:.3,mult:1.18,
+   intro:[['トメ吉','湯上がりにはおでん！ これが下町の黄金律よ。'],['トメ吉','うちの湯は熱いぜぇ。おでんも熱くなけりゃ番台は通さねぇ！'],['テツ','湯加減ならぬ、煮え加減の勝負ってわけか。']]},
+  {name:'学生チャンプ・ハヤト',round:'商店街予選 決勝',parts:['tako','chikuwa','konnyaku'],spin:104,aggr:.75,smart:.4,mult:1.3,
+   intro:[['ハヤト','おっさん、ベイおでんは理論なんだよ。回転数、重心、摩擦係数。'],['ハヤト','計算上、あんたの勝率は12%だ。'],['テツ','計算で出汁がしみるなら、苦労はしねぇんだよ。']]},
+  {name:'鉄串のガンテツ',round:'地区大会 ボス',boss:1,parts:['can','oni','egg'],spin:104,aggr:.75,smart:.5,mult:1.22,
+   intro:[['ナレーション','予選を勝ち抜いたテツの前に、地区大会の主が現れた。'],['ガンテツ','ガハハ！ 屋台のおでんだぁ？ 俺の串を見ろ！'],['ガンテツ','空き缶も鬼大根も、刺せば全部おでんよ！ 鉄串でぶち抜いてやるぜ！'],['テツ','……おでんへの冒涜だ。食材の恨み、晴らさせてもらう！']]},
+  {name:'料亭の若旦那・キョウスケ',round:'県大会 1回戦',parts:['konnyaku','tako','egg'],spin:106,aggr:.75,smart:.5,mult:1.5,
    intro:[['キョウスケ','屋台のおでんが県大会に？ 笑わせてくれますね。'],['キョウスケ','うちの料亭のおでんは出汁から違う。あなたの串では温まる前に崩れますよ。'],['テツ','出汁の高さなら負けるかもしれねぇ。だが、回転の熱さなら別だ！']]},
-  {name:'老舗の名人・ウメ',parts:['daikon','tako','egg'],spin:108,aggr:.85,smart:.8,
-   intro:[['ウメ','ふぉっふぉっ。ここまで勝ち上がったのは、屋台のせがれかい。'],['ウメ','ベイおでんは力じゃない。煮込み加減――つまり「温度」を制する者が勝つのさ。'],['テツ','日本一の名人…！ この一回転に、屋台の未来を懸ける！']]},
+  {name:'コンビニ店長・サトウ',round:'県大会 準決勝',parts:['daikon','hanpen','tako'],spin:108,aggr:.8,smart:.6,mult:1.66,
+   intro:[['サトウ','24時間365日、おでんを煮込み続けてきました。'],['サトウ','レジ横の鍋で鍛えた回転、見せてあげます。'],['テツ','屋台とコンビニ、夜のおでん対決ってわけだ。']]},
+  {name:'双子のおでん師・ミツ',round:'県大会 決勝',parts:['egg','tako','egg'],spin:110,aggr:.85,smart:.7,mult:1.82,
+   intro:[['ミツ','妹のヨツは控え。わたし一人で十分よ。'],['ミツ','卵ふたつの完璧なバランス。崩せるものなら崩してみなさい。'],['テツ','たまごの扱いなら、屋台で三十年やってんだ。']]},
+  {name:'元王者・ジロウ',round:'全国大会 準決勝',parts:['daikon','tako','daikon'],spin:114,aggr:.9,smart:.8,mult:2,
+   intro:[['ジロウ','…テツか。昔、同じ屋台街で修行した仲だったな。'],['ジロウ','俺は日本一になって、何かを失った。お前はどうだ？'],['テツ','俺は失うもんなんてねぇ。屋台ひとつ、守りてぇだけだ！']]},
+  {name:'おでん帝王・クロガネ',round:'全国大会 決勝 ボス',boss:1,parts:['lid','can','oni'],spin:116,aggr:.9,smart:1,mult:2.2,
+   intro:[['ナレーション','ついに決勝。闇の大鍋から、ベイおでん界の帝王が姿を現した。'],['クロガネ','鍋ぶた、空き缶、鬼大根…強ければ具は何でもいい。それがベイおでんの真理だ。'],['クロガネ','屋台の情けなど、この鉄の串で粉々にしてくれる。'],['テツ','違う。おでんは食う人のためにある。この一回転で、それを証明してやる！']]},
 ];
-const ENDING=[['ウメ','……見事。あんたのおでん、ちょうどいい熱さだったよ。'],['テツ','（ひと口食べて）……うめぇ。俺のおでん、こんなにうまくなってたのか。'],['ナレーション','ベイおでん日本一の称号を得たテツの屋台には、翌日から長い行列ができたという。'],['ナレーション','―― 完 ――　ご試遊ありがとうございました！']];
+const ENDING=[['クロガネ','……馬鹿な。俺の鉄串が…出汁のしみた大根に負けるだと…'],['テツ','（ひと口食べて）……うめぇ。俺のおでん、こんなにうまくなってたのか。'],['ナレーション','ベイおでん日本一の称号を得たテツの屋台には、翌日から長い行列ができたという。'],['ナレーション','―― 完 ――　ご試遊ありがとうございました！']];
 
 // ================= 3D シーン =================
 const renderer=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true});
@@ -171,7 +211,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x1a100c);scene.fog=new THREE.Fog(0x1a100c,16,40);
-const camera=new THREE.PerspectiveCamera(45,1,.1,100);
+const camera=new THREE.PerspectiveCamera(45,1,.1,220);
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;
   // 縦長画面では画角を広げて皿全体が入るようにする
   camera.fov=camera.aspect<1?Math.min(80,45/Math.pow(camera.aspect,.75)):45;
@@ -223,8 +263,6 @@ const potDeco=[];
     const m=pieceMesh(p);m.scale.setScalar(1.1);
     m.position.set(Math.cos(a)*r,BROTH_Y+.05,Math.sin(a)*r);m.rotation.set(p==='chikuwa'?Math.PI/2:0,Math.random()*6,0);
     scene.add(m);potDeco.push({m,ph:Math.random()*6})}
-  // カウンター（木）
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),mat(0x5a3a22,{roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=-3.15;floor.receiveShadow=true;scene.add(floor);
 }
 // 提灯
 function lantern(x,y,z,s=1){
@@ -235,7 +273,61 @@ function lantern(x,y,z,s=1){
   for(let i=-3;i<=3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(Math.sqrt(1-(i/4)**2)*.81,.015,4,32),mat(0x5a0e08));ring.rotation.x=Math.PI/2;ring.position.y=i*.25;g.add(ring)}
   g.position.set(x,y,z);g.scale.setScalar(s);scene.add(g);return g;
 }
-lantern(-5,6,-3);lantern(5.5,6.5,-4,.8);
+// ================= 夜の屋台街（背景） =================
+{
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  // 夜空（グラデーション＋星＋月）
+  const sky=(()=>{const c=document.createElement('canvas');c.width=16;c.height=256;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,256);
+    gr.addColorStop(0,'#070b1e');gr.addColorStop(.5,'#1b2350');gr.addColorStop(.78,'#4a2e48');gr.addColorStop(1,'#8a4a2a');g.fillStyle=gr;g.fillRect(0,0,16,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(95,32,16),new THREE.MeshBasicMaterial({map:sky,side:THREE.BackSide,fog:false}));scene.add(dome);
+  const starG=new THREE.BufferGeometry(),sp=[];for(let i=0;i<500;i++){const a=Math.random()*Math.PI*2,e=.3+Math.random()*1.2;sp.push(Math.cos(a)*Math.cos(e)*88,Math.sin(e)*88,Math.sin(a)*Math.cos(e)*88)}
+  starG.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));scene.add(new THREE.Points(starG,new THREE.PointsMaterial({color:0xffffff,size:.4,fog:false})));
+  const moon=new THREE.Mesh(new THREE.CircleGeometry(4,32),new THREE.MeshBasicMaterial({color:0xfff2c8,fog:false}));moon.position.set(-30,40,-70);moon.lookAt(0,0,0);scene.add(moon);
+  scene.background=new THREE.Color(0x0b0f24);scene.fog=new THREE.Fog(0x1a1a33,35,90);
+  // 地面（石畳）
+  const ground=new THREE.Mesh(new THREE.CircleGeometry(90,48),mat(0x3a3430,{roughness:.95}));ground.rotation.x=-Math.PI/2;ground.position.y=-3.15;ground.receiveShadow=true;scene.add(ground);
+  // 窓の明かり
+  function winTex(){const c=document.createElement('canvas');c.width=64;c.height=128;const g=c.getContext('2d');g.fillStyle='#16141c';g.fillRect(0,0,64,128);
+    for(let y=6;y<124;y+=14)for(let x=5;x<60;x+=14){if(Math.random()<.45){g.fillStyle=Math.random()<.7?'#ffd27a':'#ff9a50';g.fillRect(x,y,8,9)}}
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+  // 建物（ぐるりと囲む街並み）
+  for(let i=0;i<34;i++){
+    const a=i/34*Math.PI*2+Math.random()*.06,r=36+Math.random()*12,h=7+Math.random()*13,w=5+Math.random()*4;
+    const t=winTex();const m=new THREE.MeshStandardMaterial({color:0x2a2630,map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.9,roughness:.9});
+    const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,w*.8),m);b.position.set(Math.cos(a)*r,-3.15+h/2,Math.sin(a)*r);b.lookAt(0,b.position.y,0);scene.add(b);
+    if(Math.random()<.4){ // 縦看板
+      const c=document.createElement('canvas');c.width=64;c.height=200;const g=c.getContext('2d');g.fillStyle=pick(['#c8302a','#2a6ac8','#e0a23a','#30a060']);g.fillRect(0,0,64,200);
+      g.fillStyle='#fff';g.font='bold 40px sans-serif';g.textAlign='center';[...pick(['おでん','酒','らーめん','焼鳥','銭湯','居酒屋'])].forEach((ch,k)=>g.fillText(ch,32,46+k*44));
+      const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;
+      const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.3,4),new THREE.MeshBasicMaterial({map:tx}));
+      const rr=r-w*.45;sign.position.set(Math.cos(a)*rr,-3.15+Math.min(h-2,6),Math.sin(a)*rr);sign.lookAt(0,sign.position.y,0);scene.add(sign)}
+  }
+  // 屋台（暖簾・赤提灯つき）
+  function yatai(a,r){
+    const g=new THREE.Group(),wood=mat(0x6a4426,{roughness:.8});
+    const counter=new THREE.Mesh(new THREE.BoxGeometry(4,1.4,1.6),wood);counter.position.y=.7;g.add(counter);
+    for(const x of[-1.9,1.9])for(const z of[-.7,.7]){const post=new THREE.Mesh(new THREE.BoxGeometry(.15,3.2,.15),wood);post.position.set(x,1.6,z);g.add(post)}
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(4.6,.2,2.2),mat(0x8a2418));roof.position.y=3.25;roof.rotation.x=.12;g.add(roof);
+    const c=document.createElement('canvas');c.width=128;c.height=48;const cg=c.getContext('2d');cg.fillStyle='#1e2a5a';cg.fillRect(0,0,128,48);cg.fillStyle='#fff';cg.font='bold 30px sans-serif';cg.textAlign='center';cg.fillText(pick(['おでん','やきとり','らーめん']),64,36);
+    const nt=new THREE.CanvasTexture(c);nt.colorSpace=THREE.SRGBColorSpace;
+    const noren=new THREE.Mesh(new THREE.PlaneGeometry(3.8,.9),new THREE.MeshStandardMaterial({map:nt,side:THREE.DoubleSide,roughness:1,emissive:0x222222,emissiveMap:nt}));noren.position.set(0,2.7,.82);g.add(noren);
+    for(const x of[-1.6,1.6]){const l=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),new THREE.MeshStandardMaterial({color:0xd62a1a,emissive:0xff3a10,emissiveIntensity:1.6}));l.scale.y=1.3;l.position.set(x,2.5,1.05);g.add(l)}
+    const glow=new THREE.Mesh(new THREE.PlaneGeometry(3.6,1.2),new THREE.MeshBasicMaterial({color:0xffb860,transparent:true,opacity:.6}));glow.position.set(0,1.9,-.6);g.add(glow);
+    g.position.set(Math.cos(a)*r,-3.15,Math.sin(a)*r);g.lookAt(0,-3.15,0);scene.add(g);
+  }
+  for(let i=0;i<14;i++)yatai(i/14*Math.PI*2+.1,18+(i%3)*1.5);
+  // 通りに渡した提灯の列
+  const lanternM=new THREE.MeshStandardMaterial({color:0xff7a30,emissive:0xff6a20,emissiveIntensity:1.8});
+  for(let k=0;k<8;k++){const a1=k/8*Math.PI*2,a2=a1+Math.PI/8,p1=new THREE.Vector3(Math.cos(a1)*27,8,Math.sin(a1)*27),p2=new THREE.Vector3(Math.cos(a2)*27,8,Math.sin(a2)*27);
+    for(let i=1;i<10;i++){const t=i/10,p=p1.clone().lerp(p2,t);p.y-=Math.sin(t*Math.PI)*1.4;const b=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),lanternM);b.scale.y=1.3;b.position.copy(p);scene.add(b)}}
+  // 皿を吊るす木の梁（2本の柱と横木）
+  const beamM=mat(0x4a2e1a,{roughness:.85});
+  for(const x of[-10,10]){const post=new THREE.Mesh(new THREE.BoxGeometry(.6,17.8,.6),beamM);post.position.set(x,5.75,0);post.castShadow=true;scene.add(post)}
+  const beam=new THREE.Mesh(new THREE.BoxGeometry(21.5,.7,.7),beamM);beam.position.set(0,14.3,0);scene.add(beam);
+  lantern(-6,11.2,0,.9);lantern(6,11.2,0,.9);
+  // 街の暖かい光
+  const townLight=new THREE.PointLight(0xffa050,60,45,1.3);townLight.position.set(0,5,16);scene.add(townLight);
+}
 
 // 湯気
 const steamTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
@@ -262,6 +354,24 @@ function pieceMesh(p){
       m.add(g)}}
   else if(p==='egg'){m=new THREE.Mesh(new THREE.SphereGeometry(.37,24,16),mat(0xc98a3e,{roughness:.35}));m.scale.y=1.08}
   else if(p==='hanpen'){m=new THREE.Mesh(new THREE.BoxGeometry(.74,d.h,.74),mat(0xf6f2e6,{roughness:.9}))}
+  // --- ボス専用パーツ ---
+  else if(p==='can'){ // へこんだ空き缶（赤ラベル＋銀）
+    m=new THREE.Group();
+    const body=new THREE.Mesh(new THREE.CylinderGeometry(d.r,d.r*.96,d.h,24),[mat(0xb81e1e,{metalness:.5,roughness:.35}),mat(0xcfcfd4,{metalness:.9,roughness:.2}),mat(0xcfcfd4,{metalness:.9,roughness:.2})]);
+    body.scale.x=.92;m.add(body);
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(d.r+.005,d.r+.005,.14,24,1,true),mat(0xf2f2f2,{metalness:.3}));m.add(band);
+    for(const yy of[d.h/2,-d.h/2]){const rim=new THREE.Mesh(new THREE.TorusGeometry(d.r*.95,.025,6,24),mat(0xdcdce0,{metalness:.9,roughness:.2}));rim.rotation.x=Math.PI/2;rim.position.y=yy;m.add(rim)}
+    const tab=new THREE.Mesh(new THREE.BoxGeometry(.16,.02,.08),mat(0xdcdce0,{metalness:.9}));tab.position.set(.12,d.h/2+.02,0);m.add(tab)}
+  else if(p==='oni'){ // 鬼大根：黒く煮しまった大根に鉄のトゲ
+    m=new THREE.Mesh(new THREE.CylinderGeometry(d.r,d.r,d.h,28),[mat(0x6a3a16,{roughness:.5}),mat(0x4a2408),mat(0x4a2408)]);
+    for(let i=0;i<10;i++){const g=new THREE.Group();g.rotation.y=i*Math.PI/5;const sp=new THREE.Mesh(new THREE.ConeGeometry(.07,.32,6),mat(0x5a5a62,{metalness:.9,roughness:.3}));
+      sp.position.set(d.r+.12,(i%2?.1:-.1),0);sp.rotation.z=-Math.PI/2;g.add(sp);m.add(g)}
+    for(let i=0;i<3;i++){const sc=new THREE.Mesh(new THREE.BoxGeometry(.3,.025,.03),mat(0x1a0a02));const a=i*2.1;sc.position.set(Math.cos(a)*.3,d.h/2+.005,Math.sin(a)*.3);sc.rotation.y=a;m.add(sc)}}
+  else if(p==='lid'){ // 鍋ぶた（鉄）＋取っ手＋リベット
+    m=new THREE.Group();
+    const disc=new THREE.Mesh(new THREE.CylinderGeometry(d.r*.92,d.r,d.h,40),mat(0x3a3a40,{metalness:.85,roughness:.35}));m.add(disc);
+    const knob=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,.16,12),mat(0x1a1010,{roughness:.6}));knob.position.y=d.h/2+.08;knob.position.x=.28;m.add(knob);
+    for(let i=0;i<12;i++){const rv=new THREE.Mesh(new THREE.SphereGeometry(.035,6,4),mat(0x8a8a92,{metalness:.9}));const a=i/12*Math.PI*2;rv.position.set(Math.cos(a)*d.r*.82,d.h/2,Math.sin(a)*d.r*.82);m.add(rv)}}
   m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
   return m;
 }
@@ -271,9 +381,18 @@ function makeOden(parts){
   const tip=new THREE.Mesh(new THREE.ConeGeometry(.05,.2,8),stickM);tip.rotation.x=Math.PI;tip.position.y=.1;spin.add(tip);
   let y=.2;const pieces=[];
   for(const p of [...parts].reverse()){const m=pieceMesh(p);m.position.y=y+PARTS[p].h/2;y+=PARTS[p].h+.04;spin.add(m);pieces.push(m)}
-  const stick=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,y+.3,8),stickM);stick.position.y=(y+.3)/2+.1;stick.castShadow=true;spin.add(stick);pieces.push(stick);
+  const isBoss=parts.some(p=>PARTS[p].boss);
+  // ボスは鉄串（黒く太い）＋光る赤い目
+  const stick=new THREE.Mesh(new THREE.CylinderGeometry(isBoss?.06:.035,isBoss?.06:.035,y+.3,8),isBoss?mat(0x2a2a30,{metalness:.9,roughness:.3}):stickM);
+  stick.position.y=(y+.3)/2+.1;stick.castShadow=true;spin.add(stick);pieces.push(stick);
+  if(isBoss){
+    const eyeM=new THREE.MeshStandardMaterial({color:0xff2010,emissive:0xff2010,emissiveIntensity:2.5});
+    const topH=PARTS[parts[0]].h,topR=PARTS[parts[0]].r;
+    for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),eyeM);e.position.set(topR*.96,y-.04-topH*.45,s*.14);spin.add(e);pieces.push(e)}
+    const brow=new THREE.Mesh(new THREE.BoxGeometry(.06,.04,.42),mat(0x111111));brow.position.set(topR*.98,y-.04-topH*.2,0);brow.rotation.x=.0;spin.add(brow);pieces.push(brow);
+  }
   scene.add(root);
-  return {root,tilt,spin,pieces,height:y};
+  return {root,tilt,spin,pieces,height:y,isBoss};
 }
 
 // ================= ゲーム状態 =================
@@ -284,17 +403,17 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventD
 addEventListener('keyup',e=>keys[e.code]=false);
 $('cv').addEventListener('pointerdown',()=>{if(phase==='launch')shoot()});
 
-function show(id){for(const s of['title','story','custom','result','aug'])$(s).classList.toggle('hidden',s!==id);$('bTitle').classList.toggle('hidden',id==='title')}
+function show(id){for(const s of['title','story','custom','result','aug','nikomi'])$(s).classList.toggle('hidden',s!==id);$('bTitle').classList.toggle('hidden',id==='title')}
 function msg(t,d=1.2){$('msg').textContent=t;msgT=d}
 
 // ---- タイトル / ストーリー ----
 let storyQ=[],storyDone=null;
-function story(lines,done){storyQ=[...lines];storyDone=done;show('story');nextLine()}
+function story(lines,done){storyQ=[...lines];storyDone=done;$('storyProg').innerHTML=progressHTML();show('story');nextLine()}
 function nextLine(){if(!storyQ.length){storyDone();return}const [w,t]=storyQ.shift();$('storyText').innerHTML=`<p class="who">${w}</p><p>${t}</p>`}
 // 画面のどこをタップ／クリックしても次へ進む（ボタンも同じ動き）
 $('story').addEventListener('click',nextLine);
 addEventListener('keydown',e=>{if(!$('story').classList.contains('hidden')&&(e.code==='Enter'||e.code==='Space'))nextLine()});
-$('bStart').onclick=()=>{stage=0;resetRun();story(STAGES[0].intro,openCustom)};
+$('bStart').onclick=()=>{stage=0;resetRun();prog={type:'match',i:0};story(STAGES[0].intro,openCustom)};
 
 // ---- カスタマイズ ----
 function openCustom(){
@@ -303,16 +422,16 @@ function openCustom(){
 }
 function renderCustom(){
   const names=['上','中','下'];
-  $('slots').innerHTML=myParts.map((cur,i)=>`<div class="slot"><div class="lbl">${names[i]}の具</div><div class="opts">${Object.keys(PARTS).map(k=>`<div class="opt ${k===cur?'on':''}" data-i="${i}" data-k="${k}">${PARTS[k].name}</div>`).join('')}</div><div class="desc">${PARTS[cur].desc}</div></div>`).join('');
+  $('slots').innerHTML=myParts.map((cur,i)=>`<div class="slot"><div class="lbl">${names[i]}の具</div><div class="opts">${Object.keys(PARTS).filter(k=>!PARTS[k].boss).map(k=>`<div class="opt ${k===cur?'on':''}" data-i="${i}" data-k="${k}">${PARTS[k].name}</div>`).join('')}</div><div class="desc">${PARTS[cur].desc}</div></div>`).join('');
   $('slots').querySelectorAll('.opt').forEach(o=>o.onclick=()=>{myParts[+o.dataset.i]=o.dataset.k;renderCustom()});
   const s=calc(myParts);
   const row=(n,v,max,txt)=>`<div class="stat"><span>${n}</span><div class="b"><i style="width:${Math.min(100,v/max*100)}%"></i></div><b style="width:40px;text-align:right">${txt}</b></div>`;
   $('stats').innerHTML=row('耐久力',s.hp,150,s.hp)+row('重さ',s.w,9.6,s.w.toFixed(1))+row('攻撃力',s.atk,48,s.atk)+row('持久力',s.stam,1.5,s.stam.toFixed(2))+`<div class="desc">次の相手：${STAGES[stage].name}（${STAGES[stage].parts.map(p=>PARTS[p].name).join('・')}）</div>
-    <div class="desc">再挑戦：残り ${run.tries} 回</div><div class="desc">オーグメント：${augListHTML()}</div>`;
+    <div class="desc">再挑戦：残り ${run.tries} 回</div><div class="desc">オーグメント：${augListHTML()}</div>${progressHTML()}`;
   if(preview)scene.remove(preview.root);
   preview=makeOden(myParts);preview.root.position.set(1.2,surf(1.2),0);preview.root.scale.setScalar(playerMod().size);
 }
-$('bFight').onclick=startMatch;
+$('bFight').onclick=()=>{run.built=true;startMatch()};
 
 function clearOdens(){for(const o of[P,E])if(o)scene.remove(o.o.root);if(preview)scene.remove(preview.root);preview=null;P=E=null;for(const f of fx)scene.remove(f.m);fx=[]}
 
@@ -333,24 +452,43 @@ const AUGS=[
 ];
 const AM=Object.fromEntries(AUGS.map(a=>[a.id,a]));
 const MAX_TRIES=3;
-let run={tries:MAX_TRIES,augs:[]};
-function resetRun(){run={tries:MAX_TRIES,augs:[]}}
-function baseMod(){return {speed:1,size:1,weight:1,hp:1,atk:1,decay:1,startSpin:0,dashPow:1,dashCost:1,dashCd:1,steal:0,grip:1,guard:1,spinSteal:0,heat:1,startTemp:0}}
-function playerMod(){const m=baseMod();for(const id of run.augs)AM[id].ap(m);return m}
+// ---- 煮込み（勝利後の能力強化）----
+// 勝つたびに1回。選べる種類と上昇幅は勝利数に応じて増える（1勝目は1種類のみ）
+const NIKOMI=[
+  {k:'hp',   name:'耐久',    icon:'🛡️'},
+  {k:'atk',  name:'攻撃',    icon:'🌶️'},
+  {k:'w',    name:'重さ',    icon:'⚖️'},
+  {k:'stam', name:'持久',    icon:'⏳'},
+  {k:'spin', name:'初期回転',icon:'🌀'},
+  {k:'speed',name:'移動速度',icon:'⚡'},
+];
+const nikomiKinds=w=>Math.min(NIKOMI.length,w);   // w＝勝利数
+const nikomiAmount=w=>5+(w-1)*2;                   // ％（1勝目5%→9勝目21%）
+let run;
+function resetRun(){run={tries:MAX_TRIES,augs:[],wins:0,boost:{hp:0,atk:0,w:0,stam:0,spin:0,speed:0},built:false}}
+resetRun();
+function baseMod(){return {speed:1,size:1,weight:1,hp:1,atk:1,decay:1,startSpin:0,spinMul:1,dashPow:1,dashCost:1,dashCd:1,steal:0,grip:1,guard:1,spinSteal:0,heat:1,startTemp:0}}
+function playerMod(){
+  const m=baseMod();for(const id of run.augs)AM[id].ap(m);
+  const b=run.boost;m.hp*=1+b.hp/100;m.atk*=1+b.atk/100;m.weight*=1+b.w/100;m.decay/=1+b.stam/100;m.spinMul*=1+b.spin/100;m.speed*=1+b.speed/100;
+  return m;
+}
+function enemyMod(st){const m=baseMod();m.hp*=st.mult;m.atk*=st.mult;if(st.boss){m.size*=1.12}return m}
 
 // ---- 試合 ----
 function makeFighter(parts,isP,spin){
-  const s=calc(parts),mod=isP?playerMod():baseMod();
+  const s=calc(parts),mod=isP?playerMod():enemyMod(STAGES[stage]);
   const o=makeOden(parts);o.root.scale.setScalar(mod.size);
   const hp=Math.round(s.hp*mod.hp);
   return {o,parts,isP,mod,pos:new THREE.Vector2(isP?-2.6:2.6,0),vel:new THREE.Vector2(0,0),y:0,vy:0,
     spin:spin,maxSpin:150,hp,maxHp:hp,m:s.w*mod.weight,atk:s.atk*mod.atk,stam:s.stam,r:s.r*mod.size,temp:20+mod.startTemp,state:'spin',dashCd:0,wob:0,ang:0,hitCd:0};
 }
 function startMatch(){
-  clearOdens();show(null);showTouch(false);phase='launch';power=0;launchT=0;
+  clearOdens();show(null);showTouch(false);phase='launch';power=0;launchT=0;prog={type:'match',i:stage};
   const st=STAGES[stage];
   P=makeFighter(myParts,true,0);E=makeFighter(st.parts,false,st.spin);
-  E.name=st.name;P.name='テツ（あなた）';
+  E.name=(st.boss?'👑 ':'')+st.name+`<div style="font-size:10px;font-weight:normal;color:#d9b48a">第${stage+1}試合／全${STAGES.length}試合　${st.round}</div>`;P.name='テツ（あなた）';
+  msg(`第${stage+1}試合　${st.round}`,1.6);
   placeF(P);placeF(E);
   $('hud').classList.remove('hidden');$('gauge').classList.remove('hidden');$('help').classList.add('hidden');
   updateHud();
@@ -359,7 +497,7 @@ function onSpace(){if(phase==='launch')shoot();else if(phase==='fight')dash(P,ke
 function shoot(){
   if(phase!=='launch')return;
   const good=power>=.8&&power<=.94;
-  P.spin=70+power*45+(good?25:0)+P.mod.startSpin;
+  P.spin=(70+power*45+(good?25:0))*P.mod.spinMul+P.mod.startSpin;
   msg(good?'ナイスシュート！':power>.94?'力みすぎ…':'回れっ！',1.2);
   $('gauge').classList.add('hidden');$('help').classList.remove('hidden');showTouch(true);
   P.vel.set(0,2.6);E.vel.set(0,-2.6);phase='fight';
@@ -491,7 +629,7 @@ function checkEnd(){
   const loser=win?E:P;
   const why={out:'場外！ 鍋にドボン！',broken:'崩れた！',stop:'回転停止！'}[loser.state];
   msg(why,1.4);setTimeout(()=>msg(win?'勝利！':'敗北…',2),1400);
-  phase='end';endT=3.6;results={win,why,temp:P.temp};
+  phase='end';endT=3.6;results={win,why,temp:P.temp};if(win)run.wins++;
 }
 function showResult(){
   phase='result';$('help').classList.add('hidden');showTouch(false);
@@ -504,10 +642,12 @@ function showResult(){
   const last=stage===STAGES.length-1;
   $('resultBox').innerHTML=`<div style="font-size:30px;font-weight:bold">${results.win?'🏆 勝利':'💥 敗北'}　<span style="font-size:18px">${results.why}</span></div>
    <div style="margin-top:14px">🍢 試食タイム</div><div class="big">${rate}</div><div>温度 ${t}℃</div><div style="font-size:15px;color:#e8cfa8;margin-top:6px">${cmt}</div>
-   ${resultTail(last)}`;
+   ${resultTail(last)}${progressHTML()}`;
   show('result');
-  if($('rNext'))$('rNext').onclick=()=>{clearOdens();if(last){story(ENDING,goTitle)}else{pickAug(()=>{stage++;story(STAGES[stage].intro,openCustom)})}};
-  if($('rRetry'))$('rRetry').onclick=()=>{clearOdens();pickAug(openCustom)};
+  // 勝利：煮込み → オーグメント → 次の試合の会話 → そのまま試合（串の組み直しはなし）
+  if($('rNext'))$('rNext').onclick=()=>{clearOdens();if(last){story(ENDING,goTitle)}else{openNikomi(()=>pickAug(()=>{stage++;prog={type:'match',i:stage};story(STAGES[stage].intro,startMatch)}))}};
+  // 敗北（再挑戦あり）：オーグメント → 同じ相手にそのまま再挑戦
+  if($('rRetry'))$('rRetry').onclick=()=>{clearOdens();pickAug(startMatch)};
   if($('rTitle'))$('rTitle').onclick=goTitle;
 }
 function resultTail(last){
@@ -518,8 +658,37 @@ function resultTail(last){
   return `<div style="margin-top:16px;font-size:26px;font-weight:bold;color:#ff8a6a">GAME OVER</div><div style="font-size:14px;color:#e8cfa8">再挑戦の回数を使い切った…テツの挑戦はここで終わった。</div>
    <div style="margin-top:18px"><button id="rTitle">タイトルへ</button></div>`;
 }
+// ---- 進捗（試合ステージ ⚔ とオーグメント選択ステージ ✦ を分けて表示）----
+let prog={type:'match',i:0};
+function progressHTML(){
+  let h='<div class="prog">';
+  for(let i=0;i<STAGES.length;i++){
+    const st=STAGES[i];
+    const mDone=i<stage||(i===stage&&prog.type==='aug'),mCur=prog.type==='match'&&i===stage;
+    h+=`<div class="pn m ${st.boss?'boss':''} ${mDone?'done':''} ${mCur?'cur':''}" title="第${i+1}試合：${st.round}">${st.boss?'👑':i+1}</div>`;
+    if(i<STAGES.length-1){const aDone=i<stage,aCur=prog.type==='aug'&&i===stage;
+      h+=`<div class="pn a ${aDone?'done':''} ${aCur?'cur':''}" title="煮込み・オーグメント選択">✦</div>`}
+  }
+  const where=prog.type==='match'?`第${stage+1}試合（全${STAGES.length}試合）${STAGES[stage].round}`:`第${stage+1}試合の後：煮込み・オーグメント選択`;
+  return h+`</div><div class="progLbl">${where}　<span>● 試合　◆ オーグメント選択</span></div>`;
+}
+
+// ---- 煮込み画面 ----
+function openNikomi(cont){
+  prog={type:'aug',i:stage};
+  const w=run.wins,kinds=NIKOMI.slice(0,nikomiKinds(w)),amt=nikomiAmount(w);
+  const next=NIKOMI[nikomiKinds(w)];
+  $('nikomiInfo').innerHTML=`${w}勝目の煮込み：好きな能力を1つ <b>+${amt}%</b>　（選べる種類 ${kinds.length}/${NIKOMI.length}）${next?`<br><span style="color:#a88">次の勝利で「${next.name}」が選べるようになり、上昇幅も増えます</span>`:''}`;
+  $('nikomiCards').innerHTML=kinds.map(n=>`<div class="augCard nk" data-k="${n.k}"><div class="ai">${n.icon}</div><b>${n.name} +${amt}%</b><div class="ad">現在 +${run.boost[n.k]}%</div></div>`).join('');
+  $('nikomiCards').querySelectorAll('.nk').forEach(c=>c.onclick=()=>{run.boost[c.dataset.k]+=amt;msg(`🍲 ${NIKOMI.find(n=>n.k===c.dataset.k).name} +${amt}%`,1.3);cont()});
+  $('nikomiProg').innerHTML=progressHTML();
+  show('nikomi');
+}
+
 // 試合後のオーグメント3択
 function pickAug(cont){
+  if(prog.type!=='aug')prog={type:'match',i:stage}; // 敗北後は同じ試合への再挑戦
+  $('augProg').innerHTML=progressHTML();
   const pool=[...AUGS].sort(()=>Math.random()-.5).slice(0,3);
   $('augCards').innerHTML=pool.map(a=>`<div class="augCard" data-id="${a.id}"><div class="ai">${a.icon}</div><b>${a.name}</b><div class="ad">${a.desc}</div>${run.augs.includes(a.id)?`<div class="ah">所持中×${run.augs.filter(x=>x===a.id).length}（重ねがけ）</div>`:''}</div>`).join('');
   $('augCards').querySelectorAll('.augCard').forEach(c=>c.onclick=()=>{run.augs.push(c.dataset.id);msg(`${AM[c.dataset.id].icon} ${AM[c.dataset.id].name}`,1.4);cont()});
@@ -533,7 +702,7 @@ function augListHTML(){
 }
 // タイトルへ戻る（進行状況はリセット）
 function goTitle(){
-  clearOdens();phase='title';stage=0;resetRun();
+  clearOdens();phase='title';stage=0;resetRun();prog={type:'match',i:0};
   for(const id of['hud','gauge','help'])$(id).classList.add('hidden');
   showTouch(false);$('msg').textContent='';
   show('title');

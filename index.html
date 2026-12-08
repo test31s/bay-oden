@@ -23,6 +23,15 @@ button.ghost{background:rgba(0,0,0,.4);border-color:#a88}
 #story{cursor:pointer}
 #bTitle{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20;font-size:13px;padding:6px 14px;margin:0;background:rgba(30,18,12,.85);border:1px solid #a88;font-weight:normal}
 @media (max-width:700px){#bTitle{top:108px;left:6px;transform:none;font-size:12px;padding:5px 10px}}
+#augCards{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:16px 0}
+.augCard{width:200px;background:#3a2418;border:2px solid #9b6bff;border-radius:12px;padding:14px;cursor:pointer;transition:transform .1s}
+.augCard:hover{transform:translateY(-4px);background:#4a2e1e}
+.augCard .ai{font-size:40px}
+.augCard b{display:block;font-size:17px;margin:6px 0;color:#ffcf6b}
+.augCard .ad{font-size:13px;color:#f0dcc0;line-height:1.5}
+.augCard .ah{font-size:11px;color:#b9a0ff;margin-top:6px}
+.augChip{display:inline-block;background:#3a2418;border:1px solid #9b6bff;border-radius:10px;padding:2px 8px;margin:2px;font-size:12px}
+@media (max-width:700px){.augCard{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px}.augCard .ai{font-size:30px}.augCard b{margin:0}#augCards{gap:8px;margin:10px 0}}
 .tapHint{font-size:11px;color:#a88;text-align:right;margin-top:4px}
 /* カスタマイズ */
 #custom{justify-content:flex-start;align-items:flex-start;background:none}
@@ -110,6 +119,12 @@ body.touch #help{display:none}
     <div style="margin-top:14px;text-align:center"><button id="bFight">この串で勝負！</button></div>
   </div></div>
   <div id="result" class="screen hidden"><div class="box taste" id="resultBox"></div></div>
+  <div id="aug" class="screen hidden"><div class="box" style="max-width:760px;text-align:center;max-height:92vh;overflow:auto">
+    <h2 style="margin:0 0 4px;color:#ffcf6b">オーグメントを1つ選ぶ</h2>
+    <div style="font-size:13px;color:#d9b48a">選んだ強化はゲームオーバーまで効果が続く（同じものは重ねがけ可）</div>
+    <div id="augCards"></div>
+    <div style="font-size:13px;margin-top:6px">所持オーグメント：<span id="augOwned"></span></div>
+  </div></div>
 </div>
 <button id="bTitle" class="hidden">⌂ タイトル</button>
 <div id="hud" class="hidden">
@@ -269,7 +284,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventD
 addEventListener('keyup',e=>keys[e.code]=false);
 $('cv').addEventListener('pointerdown',()=>{if(phase==='launch')shoot()});
 
-function show(id){for(const s of['title','story','custom','result'])$(s).classList.toggle('hidden',s!==id);$('bTitle').classList.toggle('hidden',id==='title')}
+function show(id){for(const s of['title','story','custom','result','aug'])$(s).classList.toggle('hidden',s!==id);$('bTitle').classList.toggle('hidden',id==='title')}
 function msg(t,d=1.2){$('msg').textContent=t;msgT=d}
 
 // ---- タイトル / ストーリー ----
@@ -279,7 +294,7 @@ function nextLine(){if(!storyQ.length){storyDone();return}const [w,t]=storyQ.shi
 // 画面のどこをタップ／クリックしても次へ進む（ボタンも同じ動き）
 $('story').addEventListener('click',nextLine);
 addEventListener('keydown',e=>{if(!$('story').classList.contains('hidden')&&(e.code==='Enter'||e.code==='Space'))nextLine()});
-$('bStart').onclick=()=>{stage=0;story(STAGES[0].intro,openCustom)};
+$('bStart').onclick=()=>{stage=0;resetRun();story(STAGES[0].intro,openCustom)};
 
 // ---- カスタマイズ ----
 function openCustom(){
@@ -292,19 +307,44 @@ function renderCustom(){
   $('slots').querySelectorAll('.opt').forEach(o=>o.onclick=()=>{myParts[+o.dataset.i]=o.dataset.k;renderCustom()});
   const s=calc(myParts);
   const row=(n,v,max,txt)=>`<div class="stat"><span>${n}</span><div class="b"><i style="width:${Math.min(100,v/max*100)}%"></i></div><b style="width:40px;text-align:right">${txt}</b></div>`;
-  $('stats').innerHTML=row('耐久力',s.hp,150,s.hp)+row('重さ',s.w,9.6,s.w.toFixed(1))+row('攻撃力',s.atk,48,s.atk)+row('持久力',s.stam,1.5,s.stam.toFixed(2))+`<div class="desc">次の相手：${STAGES[stage].name}（${STAGES[stage].parts.map(p=>PARTS[p].name).join('・')}）</div>`;
+  $('stats').innerHTML=row('耐久力',s.hp,150,s.hp)+row('重さ',s.w,9.6,s.w.toFixed(1))+row('攻撃力',s.atk,48,s.atk)+row('持久力',s.stam,1.5,s.stam.toFixed(2))+`<div class="desc">次の相手：${STAGES[stage].name}（${STAGES[stage].parts.map(p=>PARTS[p].name).join('・')}）</div>
+    <div class="desc">再挑戦：残り ${run.tries} 回</div><div class="desc">オーグメント：${augListHTML()}</div>`;
   if(preview)scene.remove(preview.root);
-  preview=makeOden(myParts);preview.root.position.set(1.2,surf(1.2),0);
+  preview=makeOden(myParts);preview.root.position.set(1.2,surf(1.2),0);preview.root.scale.setScalar(playerMod().size);
 }
 $('bFight').onclick=startMatch;
 
 function clearOdens(){for(const o of[P,E])if(o)scene.remove(o.o.root);if(preview)scene.remove(preview.root);preview=null;P=E=null;for(const f of fx)scene.remove(f.m);fx=[]}
 
+// ---- オーグメント（ゲームオーバーまで効果が続く強化）----
+const AUGS=[
+  {id:'fast', icon:'⚡',name:'より早く',        desc:'移動速度が25%アップ',                    ap:m=>m.speed*=1.25},
+  {id:'big',  icon:'🎁',name:'ビックなサプライズ',desc:'おでんの大きさと重さが50%増加',          ap:m=>{m.size*=1.5;m.weight*=1.5}},
+  {id:'hp',   icon:'🛡️',name:'鉄鍋の守り',      desc:'耐久力が30%アップ',                      ap:m=>m.hp*=1.3},
+  {id:'atk',  icon:'🌶️',name:'激辛からし',      desc:'攻撃力が30%アップ',                      ap:m=>m.atk*=1.3},
+  {id:'long', icon:'⏳',name:'じっくり煮込み',   desc:'回転の減り方が25%ゆるやかに',            ap:m=>m.decay*=.75},
+  {id:'shot', icon:'💪',name:'全力シュート',     desc:'発射時の回転が+20',                      ap:m=>m.startSpin+=20},
+  {id:'dash', icon:'💥',name:'体当たり名人',     desc:'体当たりの威力+30%・消費回転半分・連発しやすく', ap:m=>{m.dashPow*=1.3;m.dashCost*=.5;m.dashCd*=.6}},
+  {id:'drain',icon:'🍲',name:'出汁しみ',         desc:'与えたダメージの20%だけ耐久が回復',      ap:m=>m.steal+=.2},
+  {id:'grip', icon:'🐙',name:'吸盤グリップ',     desc:'皿のふちで踏ん張る力が60%アップ（場外になりにくい）', ap:m=>m.grip*=1.6},
+  {id:'guard',icon:'🟫',name:'がんもの弾力',     desc:'受けるダメージが20%減る',                ap:m=>m.guard*=.8},
+  {id:'steal',icon:'🌀',name:'回転どろぼう',     desc:'ぶつかるたびに相手の回転を4奪う',        ap:m=>m.spinSteal+=4},
+  {id:'heat', icon:'🔥',name:'熱々ボディ',       desc:'温まる速さ+30%・試合開始時の温度+10℃', ap:m=>{m.heat*=1.3;m.startTemp+=10}},
+];
+const AM=Object.fromEntries(AUGS.map(a=>[a.id,a]));
+const MAX_TRIES=3;
+let run={tries:MAX_TRIES,augs:[]};
+function resetRun(){run={tries:MAX_TRIES,augs:[]}}
+function baseMod(){return {speed:1,size:1,weight:1,hp:1,atk:1,decay:1,startSpin:0,dashPow:1,dashCost:1,dashCd:1,steal:0,grip:1,guard:1,spinSteal:0,heat:1,startTemp:0}}
+function playerMod(){const m=baseMod();for(const id of run.augs)AM[id].ap(m);return m}
+
 // ---- 試合 ----
 function makeFighter(parts,isP,spin){
-  const s=calc(parts);
-  return {o:makeOden(parts),parts,isP,pos:new THREE.Vector2(isP?-2.6:2.6,0),vel:new THREE.Vector2(0,0),y:0,vy:0,
-    spin:spin,maxSpin:150,hp:s.hp,maxHp:s.hp,m:s.w,atk:s.atk,stam:s.stam,r:s.r,temp:20,state:'spin',dashCd:0,wob:0,ang:0,hitCd:0};
+  const s=calc(parts),mod=isP?playerMod():baseMod();
+  const o=makeOden(parts);o.root.scale.setScalar(mod.size);
+  const hp=Math.round(s.hp*mod.hp);
+  return {o,parts,isP,mod,pos:new THREE.Vector2(isP?-2.6:2.6,0),vel:new THREE.Vector2(0,0),y:0,vy:0,
+    spin:spin,maxSpin:150,hp,maxHp:hp,m:s.w*mod.weight,atk:s.atk*mod.atk,stam:s.stam,r:s.r*mod.size,temp:20+mod.startTemp,state:'spin',dashCd:0,wob:0,ang:0,hitCd:0};
 }
 function startMatch(){
   clearOdens();show(null);showTouch(false);phase='launch';power=0;launchT=0;
@@ -319,7 +359,7 @@ function onSpace(){if(phase==='launch')shoot();else if(phase==='fight')dash(P,ke
 function shoot(){
   if(phase!=='launch')return;
   const good=power>=.8&&power<=.94;
-  P.spin=70+power*45+(good?25:0);
+  P.spin=70+power*45+(good?25:0)+P.mod.startSpin;
   msg(good?'ナイスシュート！':power>.94?'力みすぎ…':'回れっ！',1.2);
   $('gauge').classList.add('hidden');$('help').classList.remove('hidden');showTouch(true);
   P.vel.set(0,2.6);E.vel.set(0,-2.6);phase='fight';
@@ -348,7 +388,7 @@ function keyDir(){
 function dash(f,dir){
   if(f.state!=='spin'||f.dashCd>0||f.spin<15)return;
   if(!dir.lengthSq())return;dir.normalize();
-  f.vel.addScaledVector(dir,7/Math.sqrt(f.m/4));f.spin-=6;f.dashCd=1.4;
+  f.vel.addScaledVector(dir,7*f.mod.dashPow/Math.sqrt(f.m/4));f.spin-=6*f.mod.dashCost;f.dashCd=1.4*f.mod.dashCd;
   burst(f.pos.x,surf(f.pos.length())+.3,f.pos.y,0xfff0b0,8,2);
 }
 function placeF(f){
@@ -368,7 +408,7 @@ function physics(dt){
     const other=f===P?E:P;
     // 入力
     let a=new THREE.Vector2();
-    if(f.isP){a.addScaledVector(keyDir(),5.5*2.4/Math.sqrt(f.m))}
+    if(f.isP){a.addScaledVector(keyDir(),5.5*2.4*f.mod.speed/Math.sqrt(f.m/f.mod.weight))}
     else{
       const st=STAGES[stage];const to=other.pos.clone().sub(f.pos);
       if(other.state==='spin'&&to.lengthSq()>.01)a.addScaledVector(to.normalize(),4.5*st.aggr*2.4/Math.sqrt(f.m));
@@ -377,14 +417,14 @@ function physics(dt){
     }
     // 皿のくぼみ（中心へ）＋回転による周回
     a.addScaledVector(f.pos,-1.1);
-    const pr=f.pos.length();if(pr>3.5)a.addScaledVector(f.pos,-9*(pr-3.5)/pr); // 皿のふち（坂）
+    const pr=f.pos.length();if(pr>3.5)a.addScaledVector(f.pos,-9*f.mod.grip*(pr-3.5)/pr); // 皿のふち（坂）
     a.add(new THREE.Vector2(-f.pos.y,f.pos.x).multiplyScalar(.35*Math.min(1,f.spin/100)));
     f.vel.addScaledVector(a,dt);
     f.vel.multiplyScalar(1-.55*dt);
     f.pos.addScaledVector(f.vel,dt);
     // 回転・温度
-    f.spin-=dt*2.4/f.stam;
-    f.temp+=dt*(f.spin/100)*3.4;
+    f.spin-=dt*2.4/f.stam*f.mod.decay;
+    f.temp+=dt*(f.spin/100)*3.4*f.mod.heat;
     f.dashCd-=dt;f.hitCd-=dt;
     if(f.pos.length()>PLATE_R+.1){f.state='out';f.y=surf(PLATE_R);f.vy=1.5}
     else if(f.spin<=0){f.spin=0;f.state='stop'}
@@ -401,8 +441,11 @@ function physics(dt){
         P.vel.addScaledVector(n,-imp/P.m);E.vel.addScaledVector(n,imp/E.m);
         const power=Math.max(0,vn)*2+.05;
         const wr=Math.sqrt(E.m/P.m); // 重いほど受けるダメージが減る
-        const dP=(power*.8+.008*E.spin)*(10+E.atk)*.03*wr, dE=(power*.8+.008*P.spin)*(10+P.atk)*.03/wr;
-        P.hp-=dP;E.hp-=dE;P.spin-=.8+dP*.08;E.spin-=.8+dE*.08;
+        const dP=(power*.8+.008*E.spin)*(10+E.atk)*.03*wr*P.mod.guard, dE=(power*.8+.008*P.spin)*(10+P.atk)*.03/wr*E.mod.guard;
+        P.hp-=dP;E.hp-=dE;
+        // 吸収・回転どろぼう
+        P.hp=Math.min(P.maxHp,P.hp+dE*P.mod.steal);E.hp=Math.min(E.maxHp,E.hp+dP*E.mod.steal);
+        if(P.mod.spinSteal){const s=Math.min(E.spin,P.mod.spinSteal);E.spin-=s;P.spin+=s}P.spin-=.8+dP*.08;E.spin-=.8+dE*.08;
         P.temp+=1.2;E.temp+=1.2;P.wob=E.wob=1;P.hitCd=E.hitCd=.35;
         const cx=(P.pos.x+E.pos.x)/2,cz=(P.pos.y+E.pos.y)/2,cy=surf(Math.hypot(cx,cz))+.45;
         burst(cx,cy,cz,0xffd060,14,3);burst(cx,cy,cz,0xff7030,6,2.2);
@@ -461,15 +504,36 @@ function showResult(){
   const last=stage===STAGES.length-1;
   $('resultBox').innerHTML=`<div style="font-size:30px;font-weight:bold">${results.win?'🏆 勝利':'💥 敗北'}　<span style="font-size:18px">${results.why}</span></div>
    <div style="margin-top:14px">🍢 試食タイム</div><div class="big">${rate}</div><div>温度 ${t}℃</div><div style="font-size:15px;color:#e8cfa8;margin-top:6px">${cmt}</div>
-   ${results.win?'':`<div style="margin-top:16px;font-size:26px;font-weight:bold;color:#ff8a6a">GAME OVER</div><div style="font-size:14px;color:#e8cfa8">${STAGES[stage].name}に敗れ、テツの挑戦はここで終わった…</div>`}
-   <div style="margin-top:18px">${results.win?(last?'<button id="rNext">エンディングへ</button>':'<button id="rNext">次の大会へ ▶</button>'):'<button id="rTitle">タイトルへ</button>'}</div>`;
+   ${resultTail(last)}`;
   show('result');
-  if($('rNext'))$('rNext').onclick=()=>{clearOdens();if(last){story(ENDING,goTitle)}else{stage++;story(STAGES[stage].intro,openCustom)}};
+  if($('rNext'))$('rNext').onclick=()=>{clearOdens();if(last){story(ENDING,goTitle)}else{pickAug(()=>{stage++;story(STAGES[stage].intro,openCustom)})}};
+  if($('rRetry'))$('rRetry').onclick=()=>{clearOdens();pickAug(openCustom)};
   if($('rTitle'))$('rTitle').onclick=goTitle;
+}
+function resultTail(last){
+  if(results.win)return `<div style="margin-top:18px">${last?'<button id="rNext">エンディングへ</button>':'<button id="rNext">オーグメントを選んで次の大会へ ▶</button>'}</div>`;
+  if(run.tries>0){run.tries--;
+    return `<div style="margin-top:14px;font-size:15px;color:#ffcf6b">まだ諦めねぇ！ 再挑戦できます（残り ${run.tries} 回）</div>
+     <div style="margin-top:14px"><button id="rRetry">オーグメントを選んで再挑戦 ▶</button></div>`}
+  return `<div style="margin-top:16px;font-size:26px;font-weight:bold;color:#ff8a6a">GAME OVER</div><div style="font-size:14px;color:#e8cfa8">再挑戦の回数を使い切った…テツの挑戦はここで終わった。</div>
+   <div style="margin-top:18px"><button id="rTitle">タイトルへ</button></div>`;
+}
+// 試合後のオーグメント3択
+function pickAug(cont){
+  const pool=[...AUGS].sort(()=>Math.random()-.5).slice(0,3);
+  $('augCards').innerHTML=pool.map(a=>`<div class="augCard" data-id="${a.id}"><div class="ai">${a.icon}</div><b>${a.name}</b><div class="ad">${a.desc}</div>${run.augs.includes(a.id)?`<div class="ah">所持中×${run.augs.filter(x=>x===a.id).length}（重ねがけ）</div>`:''}</div>`).join('');
+  $('augCards').querySelectorAll('.augCard').forEach(c=>c.onclick=()=>{run.augs.push(c.dataset.id);msg(`${AM[c.dataset.id].icon} ${AM[c.dataset.id].name}`,1.4);cont()});
+  $('augOwned').innerHTML=augListHTML();
+  show('aug');
+}
+function augListHTML(){
+  if(!run.augs.length)return '<span style="color:#a88">なし</span>';
+  const c={};for(const id of run.augs)c[id]=(c[id]||0)+1;
+  return Object.entries(c).map(([id,n])=>`<span class="augChip" title="${AM[id].desc}">${AM[id].icon} ${AM[id].name}${n>1?'×'+n:''}</span>`).join('');
 }
 // タイトルへ戻る（進行状況はリセット）
 function goTitle(){
-  clearOdens();phase='title';stage=0;
+  clearOdens();phase='title';stage=0;resetRun();
   for(const id of['hud','gauge','help'])$(id).classList.add('hidden');
   showTouch(false);$('msg').textContent='';
   show('title');
@@ -533,7 +597,7 @@ function loop(){
   renderer.render(scene,camera);
 }
 phase='title';show('title');loop();
-window.__game={get P(){return P},get E(){return E},get phase(){return phase},PARTS,STAGES,startMatch,shoot,calc,setStage:s=>stage=s,keys,setParts:p=>myParts=p,
+window.__game={get run(){return run},get P(){return P},get E(){return E},get phase(){return phase},PARTS,STAGES,startMatch,shoot,calc,setStage:s=>stage=s,keys,setParts:p=>myParts=p,
   simulate(maxT=90,ctl){let t=0;while(phase==='fight'&&t<maxT){if(ctl)ctl(P,E,keys,onSpace);physics(1/60);checkEnd();t+=1/60}return {t:+t.toFixed(1),...results,pHp:P.hp|0,eHp:E.hp|0,pSpin:P.spin|0,eSpin:E.spin|0,pState:P.state,eState:E.state}}};
 </script>
 </body>

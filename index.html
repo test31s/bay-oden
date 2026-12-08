@@ -40,6 +40,8 @@ button.ghost{background:rgba(0,0,0,.4);border-color:#a88}
 .nkBar .o{position:absolute;inset:0 auto 0 0;background:#b07a3a}.nkBar .n{position:absolute;top:0;bottom:0;background:#ffcf6b;box-shadow:0 0 8px #ffcf6b}
 .nkRow button{margin:0;min-width:0;padding:0;width:44px;height:40px;font-size:24px;border-radius:50%;line-height:1}
 .nkRow .val{font-size:14px;text-align:right;color:#ffcf6b;font-weight:bold}.nkRow .val small{display:block;font-size:10px;color:#a88;font-weight:normal}
+#nkCarry{font-size:12px;color:#ffcf6b;text-align:center;min-height:16px;margin-top:4px}
+.nkBtns button{width:220px;margin:0}#nkReset{width:130px}
 .nkBtns{display:flex;gap:10px;justify-content:center;margin-top:14px}
 button.sub{background:#4a3424;color:#f0dcc0}
 #nkNote{font-size:12px;color:#a88;text-align:center;margin-top:6px}
@@ -171,6 +173,7 @@ body.touch #help{display:none}
     <div class="nkPot"><div class="nkPotLbl">出汁の素</div><div id="nkDrops"></div><div id="nkLeft"></div></div>
     <div id="nkRows"></div>
     <div class="nkBtns"><button id="nkReset" class="sub">やり直す</button><button id="nkOk">煮込んで決定 ▶</button></div>
+    <div id="nkCarry"></div>
     <div id="nkNote"></div>
     <div id="nikomiProg"></div>
   </div></div>
@@ -741,7 +744,7 @@ function openNikomi(cont,retry){
        <button class="sub" data-k="${n.k}" data-d="-1" ${add[n.k]?'':'disabled'}>−</button><button data-k="${n.k}" data-d="1" ${l?'':'disabled'}>＋</button>
        <div class="val">+${o+a}%${a?`<small>(+${a})</small>`:''}</div></div>`}).join('');
     $('nkRows').querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();add[b.dataset.k]+=+b.dataset.d;draw()});
-    $('nkOk').textContent=l?`煮込んで決定（${l}個は持ち越し）▶`:'煮込んで決定 ▶';
+    $('nkCarry').textContent=l?`使わなかった出汁の素 ${l}個は次に持ち越します`:'';
   };
   $('nkReset').onclick=()=>{for(const k in add)add[k]=0;draw()};
   $('nkOk').onclick=()=>{let t=0;for(const k in add){run.boost[k]+=add[k]*NK_STEP;t+=add[k]}run.dashi-=t;if(t)msg(`🍲 じっくり煮込んだ！`,1.2);cont()};

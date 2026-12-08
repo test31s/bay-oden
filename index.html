@@ -71,6 +71,26 @@ button.sub{background:#4a3424;color:#f0dcc0}
 .augCard b{display:block;font-size:17px;margin:6px 0;color:#ffcf6b}
 .augCard .ad{font-size:13px;color:#f0dcc0;line-height:1.5}
 .augCard .ah{font-size:11px;color:#b9a0ff;margin-top:6px}
+#augCards .augWrap{display:flex;flex-direction:column;align-items:center;gap:6px}#augCards .augWrap .augCard{flex:1;box-sizing:border-box}
+@media (max-width:700px){#augCards .augWrap{width:100%;flex-direction:row}#augCards .augWrap .augCard{flex:1}button.reroll{padding:5px 8px;font-size:12px}.tierBadge{top:-8px;font-size:11px}}
+button.reroll{font-size:13px;padding:5px 14px;margin:0;background:#4a3424;border-color:#a88;font-weight:normal}
+.augCard{position:relative}
+.tierBadge{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:bold;padding:1px 12px;border-radius:10px;white-space:nowrap}
+.augTier{display:inline-block;margin:6px 0 0;padding:3px 18px;border-radius:14px;font-size:15px}
+/* 梅：素朴な紅梅 */
+.augCard.t0{background:#3a2418;border-color:#d98aa0}.t0 .tierBadge,.augTier.t0{background:#d98aa0;color:#3a1a22}
+/* 竹：青竹の緑 */
+.augCard.t1{background:linear-gradient(#2c3a20,#22301a);border:3px solid #7fc06a;box-shadow:0 0 10px #7fc06a55}.t1 .tierBadge,.augTier.t1{background:linear-gradient(#a6e08c,#5a9a46);color:#14280c}
+/* 松：深緑に金縁 */
+.augCard.t2{background:linear-gradient(#173a2c,#0e2a1e);border:3px solid #e8c25a;box-shadow:0 0 16px #e8c25a88,inset 0 0 20px #e8c25a22}.t2 .tierBadge,.augTier.t2{background:linear-gradient(#fff1b0,#d9a63a);color:#3a2a00;box-shadow:0 0 8px #e8c25a}
+.augCard.t2 b{color:#ffe38a}
+/* 極：漆黒に虹色に輝く金 */
+@keyframes kiwami{0%{filter:hue-rotate(0)}100%{filter:hue-rotate(360deg)}}
+@keyframes kiwamiGlow{0%,100%{box-shadow:0 0 18px #ffd34e,0 0 40px #ff6a3a88}50%{box-shadow:0 0 28px #fff3a0,0 0 60px #ff3ad088}}
+.augCard.t3{background:radial-gradient(circle at 50% 0,#4a2a08,#120806 70%);border:3px solid transparent;background-clip:padding-box;outline:3px solid #ffd34e;animation:kiwamiGlow 1.6s infinite}
+.augCard.t3 b{color:#fff3a0;text-shadow:0 0 8px #ffb400}
+.t3 .tierBadge,.augTier.t3{background:linear-gradient(90deg,#ff5a5a,#ffd34e,#5aff8a,#5ac8ff,#d05aff,#ff5a5a);color:#fff;text-shadow:0 1px 2px #000;animation:kiwami 3s linear infinite;font-size:15px}
+.augChip.t0{border-color:#d98aa0}.augChip.t1{border-color:#7fc06a}.augChip.t2{border-color:#e8c25a}.augChip.t3{border-color:#ffd34e;box-shadow:0 0 6px #ffd34e}
 .augChip{display:inline-block;background:#3a2418;border:1px solid #9b6bff;border-radius:10px;padding:2px 8px;margin:2px;font-size:12px}
 @media (max-width:700px){.augCard{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px}.augCard .ai{font-size:30px}.augCard b{margin:0}#augCards{gap:8px;margin:10px 0}}
 .tapHint{font-size:11px;color:#a88;text-align:right;margin-top:4px}
@@ -167,10 +187,10 @@ body.touch #help{display:none}
   </div></div>
   <div id="result" class="screen hidden"><div class="box taste" id="resultBox"></div></div>
   <div id="aug" class="screen hidden"><div class="box" style="max-width:760px;text-align:center;max-height:92vh;overflow:auto">
-    <h2 style="margin:0 0 4px;color:#ffcf6b">オーグメントを1つ選ぶ</h2>
-    <div style="font-size:13px;color:#d9b48a">選んだ強化はゲームオーバーまで効果が続く（同じものは重ねがけ可）</div>
+    <h2 style="margin:0 0 4px;color:#ffcf6b">こだわりを1つ選ぶ</h2><div id="augTier"></div>
+    <div style="font-size:13px;color:#d9b48a">選んだ強化はゲームオーバーまで効果が続く（同じものは重ねがけ可）　各カードは1回ずつリロールできます</div>
     <div id="augCards"></div>
-    <div style="font-size:13px;margin-top:6px">所持オーグメント：<span id="augOwned"></span></div>
+    <div style="font-size:13px;margin-top:6px">所持こだわり：<span id="augOwned"></span></div>
     <div id="augProg"></div>
   </div></div>
   <div id="nikomi" class="screen hidden"><div class="nkBox">
@@ -477,7 +497,7 @@ function renderCustom(){
   const s=calc(myParts);
   const row=(n,v,max,txt)=>`<div class="stat"><span>${n}</span><div class="b"><i style="width:${Math.min(100,v/max*100)}%"></i></div><b style="width:40px;text-align:right">${txt}</b></div>`;
   $('stats').innerHTML=row('耐久力',s.hp,150,s.hp)+row('重さ',s.w,9.6,s.w.toFixed(1))+row('攻撃力',s.atk,48,s.atk)+row('持久力',s.stam,1.5,s.stam.toFixed(2))+`<div class="desc">次の相手：${STAGES[stage].name}（${STAGES[stage].parts.map(p=>PARTS[p].name).join('・')}）</div>
-    <div class="desc">再挑戦：残り ${run.tries} 回</div><div class="desc">オーグメント：${augListHTML()}</div>${progressHTML()}`;
+    <div class="desc">再挑戦：残り ${run.tries} 回</div><div class="desc">こだわり：${augListHTML()}</div>${progressHTML()}`;
   if(preview)scene.remove(preview.root);
   preview=makeOden(myParts);preview.root.position.set(1.2,surf(1.2),0);preview.root.scale.setScalar(playerMod().size);
 }
@@ -485,21 +505,27 @@ $('bFight').onclick=()=>{run.built=true;startMatch()};
 
 function clearOdens(){for(const o of[P,E])if(o)scene.remove(o.o.root);if(preview)scene.remove(preview.root);preview=null;P=E=null;for(const f of fx)scene.remove(f.m);fx=[]}
 
-// ---- オーグメント（ゲームオーバーまで効果が続く強化）----
+// ---- こだわり（ゲームオーバーまで効果が続く強化）----
+const TIERS=[ // こだわりのティア（選択画面ごとに抽選、3枚とも同じティア）
+  {n:'梅',rate:30},{n:'竹',rate:30},{n:'松',rate:30},{n:'極',rate:10}];
+// v＝ティア別の値（梅・竹・松・極）
 const AUGS=[
-  {id:'fast', icon:'⚡',name:'より早く',        desc:'移動速度が25%アップ',                    ap:m=>m.speed*=1.25},
-  {id:'big',  icon:'🎁',name:'ビックなサプライズ',desc:'おでんの大きさと重さが50%増加',          ap:m=>{m.size*=1.5;m.weight*=1.5}},
-  {id:'hp',   icon:'🛡️',name:'鉄鍋の守り',      desc:'耐久力が30%アップ',                      ap:m=>m.hp*=1.3},
-  {id:'atk',  icon:'🌶️',name:'激辛からし',      desc:'攻撃力が30%アップ',                      ap:m=>m.atk*=1.3},
-  {id:'long', icon:'⏳',name:'じっくり煮込み',   desc:'回転の減り方が25%ゆるやかに',            ap:m=>m.decay*=.75},
-  {id:'shot', icon:'💪',name:'全力シュート',     desc:'発射時の回転が+20',                      ap:m=>m.startSpin+=20},
-  {id:'dash', icon:'💥',name:'体当たり名人',     desc:'体当たりの威力+30%・消費回転半分・連発しやすく', ap:m=>{m.dashPow*=1.3;m.dashCost*=.5;m.dashCd*=.6}},
-  {id:'drain',icon:'🍲',name:'出汁しみ',         desc:'与えたダメージの20%だけ耐久が回復',      ap:m=>m.steal+=.2},
-  {id:'grip', icon:'🐙',name:'吸盤グリップ',     desc:'皿のふちで踏ん張る力が60%アップ（場外になりにくい）', ap:m=>m.grip*=1.6},
-  {id:'guard',icon:'🟫',name:'がんもの弾力',     desc:'受けるダメージが20%減る',                ap:m=>m.guard*=.8},
-  {id:'steal',icon:'🌀',name:'回転どろぼう',     desc:'ぶつかるたびに相手の回転を4奪う',        ap:m=>m.spinSteal+=4},
-  {id:'heat', icon:'🔥',name:'熱々ボディ',       desc:'温まる速さ+30%・試合開始時の温度+10℃', ap:m=>{m.heat*=1.3;m.startTemp+=10}},
+  {id:'fast', icon:'⚡',name:'より早く',        v:[25,45,75,150], desc:v=>`移動速度が${v}%アップ`,                    ap:(m,v)=>m.speed*=1+v/100},
+  {id:'small',icon:'🐭',name:'ちびっこ俊足',    v:[50,75,100,150],desc:v=>`大きさが50%小さくなるが、移動速度が${v}%アップ`, ap:(m,v)=>{m.size*=.5;m.speed*=1+v/100}},
+  {id:'big',  icon:'🎁',name:'ビックなサプライズ',v:[40,60,90,150], desc:v=>`おでんの大きさと重さが${v}%増加`,          ap:(m,v)=>{m.size*=1+v/100;m.weight*=1+v/100}},
+  {id:'hp',   icon:'🛡️',name:'鉄鍋の守り',      v:[30,50,80,150], desc:v=>`耐久力が${v}%アップ`,                      ap:(m,v)=>m.hp*=1+v/100},
+  {id:'atk',  icon:'🌶️',name:'激辛からし',      v:[30,50,80,150], desc:v=>`攻撃力が${v}%アップ`,                      ap:(m,v)=>m.atk*=1+v/100},
+  {id:'long', icon:'⏳',name:'じっくり煮込み',   v:[25,35,50,70],  desc:v=>`回転の減り方が${v}%ゆるやかに`,            ap:(m,v)=>m.decay*=1-v/100},
+  {id:'shot', icon:'💪',name:'全力シュート',     v:[20,35,55,100], desc:v=>`発射時の回転が+${v}`,                      ap:(m,v)=>m.startSpin+=v},
+  {id:'dash', icon:'💥',name:'体当たり名人',     v:[30,50,80,150], desc:v=>`体当たりの威力+${v}%・消費回転半分・連発しやすく`, ap:(m,v)=>{m.dashPow*=1+v/100;m.dashCost*=.5;m.dashCd*=.6}},
+  {id:'drain',icon:'🍲',name:'出汁しみ',         v:[20,30,45,70],  desc:v=>`与えたダメージの${v}%だけ耐久が回復`,      ap:(m,v)=>m.steal+=v/100},
+  {id:'grip', icon:'🐙',name:'吸盤グリップ',     v:[60,90,120,150],desc:v=>`皿のふちで踏ん張る力が${v}%アップ（場外になりにくい）`, ap:(m,v)=>m.grip*=1+v/100},
+  {id:'guard',icon:'🟫',name:'がんもの弾力',     v:[20,30,45,65],  desc:v=>`受けるダメージが${v}%減る`,                ap:(m,v)=>m.guard*=1-v/100},
+  {id:'steal',icon:'🌀',name:'回転どろぼう',     v:[4,6,9,15],     desc:v=>`ぶつかるたびに相手の回転を${v}奪う`,        ap:(m,v)=>m.spinSteal+=v},
+  {id:'heat', icon:'🔥',name:'熱々ボディ',       v:[30,50,80,150], desc:(v,t)=>`温まる速さ+${v}%・試合開始時の温度+${[10,15,20,30][t]}℃`, ap:(m,v,t)=>{m.heat*=1+v/100;m.startTemp+=[10,15,20,30][t]}},
 ];
+const augDesc=(id,t)=>AM[id].desc(AM[id].v[t],t);
+function rollTier(){let r=Math.random()*100;for(let i=0;i<TIERS.length;i++){r-=TIERS[i].rate;if(r<0)return i}return 0}
 const AM=Object.fromEntries(AUGS.map(a=>[a.id,a]));
 const MAX_TRIES=3;
 // ---- 煮込み（勝利後の能力強化）----
@@ -514,13 +540,13 @@ const NIKOMI=[
 ];
 const NK_STEP=5;              // 出汁の素1つで +5%
 const NK_WIN=3,NK_LOSE=1;     // 勝利で3つ・敗北で1つもらえる（余りは持ち越し）
-const AUG_AT=[1,4,7];         // オーグメントを選べるのは第2・第5（ボス）・第8試合に勝った後の3回
+const AUG_AT=[1,4,7];         // こだわりを選べるのは第2・第5（ボス）・第8試合に勝った後の3回
 let run;
 function resetRun(){run={tries:MAX_TRIES,augs:[],wins:0,boost:{hp:0,atk:0,w:0,stam:0,spin:0,speed:0},dashi:0,built:false}}
 resetRun();
 function baseMod(){return {speed:1,size:1,weight:1,hp:1,atk:1,decay:1,startSpin:0,spinMul:1,dashPow:1,dashCost:1,dashCd:1,steal:0,grip:1,guard:1,spinSteal:0,heat:1,startTemp:0}}
 function playerMod(){
-  const m=baseMod();for(const id of run.augs)AM[id].ap(m);
+  const m=baseMod();for(const a of run.augs)AM[a.id].ap(m,AM[a.id].v[a.t],a.t);
   const b=run.boost;m.hp*=1+b.hp/100;m.atk*=1+b.atk/100;m.weight*=1+b.w/100;m.decay/=1+b.stam/100;m.spinMul*=1+b.spin/100;m.speed*=1+b.speed/100;
   return m;
 }
@@ -703,7 +729,7 @@ function showResult(){
    <div style="margin-top:14px">🍢 試食タイム</div><div class="big">${rate}</div><div>温度 ${t}℃</div><div style="font-size:15px;color:#e8cfa8;margin-top:6px">${cmt}</div>
    ${resultTail(last)}${progressHTML()}`;
   show('result');
-  // 勝利：煮込み →（決まった試合の後だけ）オーグメント → 次の試合の会話 → そのまま試合
+  // 勝利：煮込み →（決まった試合の後だけ）こだわり → 次の試合の会話 → そのまま試合
   const goNext=()=>{stage++;prog={type:'match',i:stage};story(STAGES[stage].intro,startMatch)};
   if($('rNext'))$('rNext').onclick=()=>{clearOdens();if(last){story(ENDING,goTitle)}else{openNikomi(()=>AUG_AT.includes(stage)?pickAug(goNext):goNext())}};
   // 敗北（再挑戦あり）：煮込み → 同じ相手にそのまま再挑戦
@@ -711,14 +737,14 @@ function showResult(){
   if($('rTitle'))$('rTitle').onclick=goTitle;
 }
 function resultTail(last){
-  if(results.win)return `<div style="margin-top:18px">${last?'<button id="rNext">エンディングへ</button>':`<button id="rNext">${AUG_AT.includes(stage)?'煮込み・オーグメントへ ▶':'煮込みへ ▶'}</button>`}</div>`;
+  if(results.win)return `<div style="margin-top:18px">${last?'<button id="rNext">エンディングへ</button>':`<button id="rNext">${AUG_AT.includes(stage)?'煮込み・こだわりへ ▶':'煮込みへ ▶'}</button>`}</div>`;
   if(run.tries>0){run.tries--;
     return `<div style="margin-top:14px;font-size:15px;color:#ffcf6b">まだ諦めねぇ！ 再挑戦できます（残り ${run.tries} 回）</div>
      <div style="margin-top:14px"><button id="rRetry">煮込んで再挑戦 ▶</button></div>`}
   return `<div style="margin-top:16px;font-size:26px;font-weight:bold;color:#ff8a6a">GAME OVER</div><div style="font-size:14px;color:#e8cfa8">再挑戦の回数を使い切った…テツの挑戦はここで終わった。</div>
    <div style="margin-top:18px"><button id="rTitle">タイトルへ</button></div>`;
 }
-// ---- 進捗（試合ステージ ⚔ とオーグメント選択ステージ ✦ を分けて表示）----
+// ---- 進捗（試合ステージ ⚔ とこだわり選択ステージ ✦ を分けて表示）----
 let prog={type:'match',i:0};
 function progressHTML(){
   let h='<div class="prog">';
@@ -727,10 +753,10 @@ function progressHTML(){
     const mDone=i<stage||(i===stage&&prog.type==='aug'&&prog.win),mCur=prog.type==='match'&&i===stage;
     h+=`<div class="pn m ${st.boss?'boss':''} ${mDone?'done':''} ${mCur?'cur':''}" title="第${i+1}試合：${st.round}">${st.boss?'👑':i+1}</div>`;
     if(i<STAGES.length-1&&AUG_AT.includes(i)){const aDone=i<stage,aCur=prog.type==='aug'&&i===stage;
-      h+=`<div class="pn a ${aDone?'done':''} ${aCur?'cur':''}" title="オーグメント選択">✦</div>`}
+      h+=`<div class="pn a ${aDone?'done':''} ${aCur?'cur':''}" title="こだわり選択">✦</div>`}
   }
-  const where=prog.type==='match'?`第${stage+1}試合（全${STAGES.length}試合）${STAGES[stage].round}`:`第${stage+1}試合の後：${AUG_AT.includes(stage)&&prog.win?'煮込み・オーグメント選択':'煮込み'}`;
-  return h+`</div><div class="progLbl">${where}　<span>● 試合　◆ オーグメント選択</span></div>`;
+  const where=prog.type==='match'?`第${stage+1}試合（全${STAGES.length}試合）${STAGES[stage].round}`:`第${stage+1}試合の後：${AUG_AT.includes(stage)&&prog.win?'煮込み・こだわり選択':'煮込み'}`;
+  return h+`</div><div class="progLbl">${where}　<span>● 試合　◆ こだわり選択</span></div>`;
 }
 
 // ---- 煮込み画面 ----
@@ -760,20 +786,29 @@ function openNikomi(cont,retry){
   draw();show('nikomi');
 }
 
-// 試合後のオーグメント3択
+// 試合後のこだわり3択
 function pickAug(cont){
   if(prog.type!=='aug')prog={type:'match',i:stage}; // 敗北後は同じ試合への再挑戦
   $('augProg').innerHTML=progressHTML();
-  const pool=[...AUGS].sort(()=>Math.random()-.5).slice(0,3);
-  $('augCards').innerHTML=pool.map(a=>`<div class="augCard" data-id="${a.id}"><div class="ai">${a.icon}</div><b>${a.name}</b><div class="ad">${a.desc}</div>${run.augs.includes(a.id)?`<div class="ah">所持中×${run.augs.filter(x=>x===a.id).length}（重ねがけ）</div>`:''}</div>`).join('');
-  $('augCards').querySelectorAll('.augCard').forEach(c=>c.onclick=()=>{run.augs.push(c.dataset.id);msg(`${AM[c.dataset.id].icon} ${AM[c.dataset.id].name}`,1.4);cont()});
+  const tier=rollTier(),T=TIERS[tier];
+  const seen=new Set();const draw=()=>{const c=AUGS.filter(a=>!seen.has(a.id));const a=c[Math.random()*c.length|0];seen.add(a.id);return a.id};
+  const slots=[0,1,2].map(()=>({id:draw(),rr:false}));
+  $('augTier').className='augTier t'+tier;$('augTier').innerHTML=`今回のこだわり：<b>${T.n}</b>`;
+  $('augCards').className='t'+tier;
+  const render=()=>{
+    $('augCards').innerHTML=slots.map((sl,i)=>{const a=AM[sl.id],own=run.augs.filter(x=>x.id===sl.id).length;
+      return `<div class="augWrap"><div class="augCard t${tier}" data-i="${i}"><div class="tierBadge">${T.n}</div><div class="ai">${a.icon}</div><b>${a.name}</b><div class="ad">${augDesc(sl.id,tier)}</div>${own?`<div class="ah">所持中×${own}（重ねがけ）</div>`:''}</div>
+       <button class="reroll" data-i="${i}" ${sl.rr?'disabled':''}>${sl.rr?'リロール済み':'🎲 リロール'}</button></div>`}).join('');
+    $('augCards').querySelectorAll('.augCard').forEach(c=>c.onclick=()=>{const id=slots[+c.dataset.i].id;run.augs.push({id,t:tier});msg(`${AM[id].icon} ${AM[id].name}（${T.n}）`,1.4);cont()});
+    $('augCards').querySelectorAll('.reroll').forEach(b=>b.onclick=e=>{e.stopPropagation();const sl=slots[+b.dataset.i];if(sl.rr)return;sl.id=draw();sl.rr=true;render()});
+  };
+  render();
   $('augOwned').innerHTML=augListHTML();
   show('aug');
 }
 function augListHTML(){
   if(!run.augs.length)return '<span style="color:#a88">なし</span>';
-  const c={};for(const id of run.augs)c[id]=(c[id]||0)+1;
-  return Object.entries(c).map(([id,n])=>`<span class="augChip" title="${AM[id].desc}">${AM[id].icon} ${AM[id].name}${n>1?'×'+n:''}</span>`).join('');
+  return run.augs.map(a=>`<span class="augChip t${a.t}" title="${augDesc(a.id,a.t)}">${TIERS[a.t].n}・${AM[a.id].icon} ${AM[a.id].name}</span>`).join('');
 }
 // タイトルへ戻る（進行状況はリセット）
 function goTitle(){

@@ -76,7 +76,13 @@ button.ghost{background:rgba(0,0,0,.4);border-color:#a88}
 #help{position:fixed;bottom:14px;left:0;right:0;text-align:center;font-size:14px;color:#f3d9b0;text-shadow:0 1px 3px #000;pointer-events:none}
 #gauge{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);width:420px;text-align:center}
 #gauge .bar{height:26px;border-radius:13px;background:#2a1a10;border:2px solid #ffcf6b;position:relative;overflow:hidden}
-#gauge .sweet{position:absolute;left:80%;width:14%;top:0;bottom:0;background:rgba(255,220,80,.45)}
+/* ベストタイミング3段階（中心87%） */
+#gauge .sweet{position:absolute;top:0;bottom:0}
+#gauge .s1{left:79.5%;width:15%;background:rgba(255,220,80,.35)}
+#gauge .s2{left:83%;width:8%;background:rgba(255,170,40,.75)}
+#gauge .s3{left:85.5%;width:3%;background:#fff6c8;box-shadow:0 0 8px #fff2a0}
+#gauge .gl2{display:flex;justify-content:center;gap:14px;font-size:11px;margin-top:4px;color:#ffd780}
+#gauge .gl2 span:nth-child(2){color:#ffaa40}
 #gauge .needle{position:absolute;top:-2px;bottom:-2px;width:6px;background:#fff;border-radius:3px;box-shadow:0 0 8px #fff}
 #gauge .t{margin-bottom:8px;font-size:18px;font-weight:bold;text-shadow:0 2px 3px #000}
 .taste{font-size:22px;text-align:center}
@@ -153,7 +159,7 @@ body.touch #help{display:none}
   <div class="pl" id="hudP"></div><div class="pl e" id="hudE"></div>
 </div>
 <div id="msg"></div>
-<div id="gauge" class="hidden"><div class="t">タイミングよくタップ / クリック / Space で発射！</div><div class="bar"><div class="sweet"></div><div class="needle" id="needle"></div></div></div>
+<div id="gauge" class="hidden"><div class="t">タイミングよくタップ / クリック / Space で発射！</div><div class="bar"><div class="sweet s1"></div><div class="sweet s2"></div><div class="sweet s3"></div><div class="needle" id="needle"></div></div><div class="gl2"><span>ナイス</span><span>グレート</span><span style="color:#fff">パーフェクト</span></div></div>
 <div id="touch"><div id="stick"><div id="knob"></div></div><button id="dashBtn">体当たり</button></div>
 <div id="help" class="hidden">WASD / 矢印キー：寄せる　　Space：体当たり（回転を少し消費）</div>
 
@@ -508,11 +514,19 @@ function startMatch(){
   updateHud();
 }
 function onSpace(){if(phase==='launch')shoot();else if(phase==='fight')dash(P,keyDir().lengthSq()>0?keyDir():E.pos.clone().sub(P.pos))}
+const SWEET_C=.87; // ゾーンの中心（ゲージの87%地点）
+const SWEET=[ // 内側から判定（w＝ゾーンの幅）
+  {w:.03,bonus:40,label:'パーフェクト！！'},
+  {w:.08,bonus:28,label:'グレート！'},
+  {w:.15,bonus:16,label:'ナイスシュート！'},
+];
 function shoot(){
   if(phase!=='launch')return;
-  const good=power>=.8&&power<=.94;
-  P.spin=(70+power*45+(good?25:0))*P.mod.spinMul+P.mod.startSpin;
-  msg(good?'ナイスシュート！':power>.94?'力みすぎ…':'回れっ！',1.2);
+  // ベストタイミング3段階：中心(SWEET_C)に近いほど回転ボーナスが大きい
+  const d=Math.abs(power-SWEET_C),tier=SWEET.findIndex(z=>d<=z.w/2);
+  const bonus=tier>=0?SWEET[tier].bonus:0;
+  P.spin=(70+power*45+bonus)*P.mod.spinMul+P.mod.startSpin;
+  msg(tier>=0?SWEET[tier].label:power>SWEET_C?'力みすぎ…':'回れっ！',1.3);
   $('gauge').classList.add('hidden');$('help').classList.remove('hidden');showTouch(true);
   P.vel.set(0,2.6);E.vel.set(0,-2.6);phase='fight';
 }
@@ -780,7 +794,7 @@ function loop(){
   renderer.render(scene,camera);
 }
 phase='title';show('title');loop();
-window.__game={get run(){return run},get P(){return P},get E(){return E},get phase(){return phase},PARTS,STAGES,startMatch,shoot,calc,setStage:s=>stage=s,keys,setParts:p=>myParts=p,
+window.__game={shootAt(p){power=p;shoot()},get run(){return run},get P(){return P},get E(){return E},get phase(){return phase},PARTS,STAGES,startMatch,shoot,calc,setStage:s=>stage=s,keys,setParts:p=>myParts=p,
   simulate(maxT=90,ctl){let t=0;while(phase==='fight'&&t<maxT){if(ctl)ctl(P,E,keys,onSpace);physics(1/60);checkEnd();t+=1/60}return {t:+t.toFixed(1),...results,pHp:P.hp|0,eHp:E.hp|0,pSpin:P.spin|0,eSpin:E.spin|0,pState:P.state,eState:E.state}}};
 </script>
 </body>

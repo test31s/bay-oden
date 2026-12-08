@@ -20,6 +20,8 @@ button.ghost{background:rgba(0,0,0,.4);border-color:#a88}
 .box{touch-action:pan-y;background:rgba(30,18,12,.92);border:2px solid #7a4a28;border-radius:16px;padding:22px 28px;max-width:640px}
 .story p{font-size:17px;line-height:1.8;margin:0 0 10px}
 .story .who{color:#ffcf6b;font-weight:bold}
+#story{cursor:pointer}
+.tapHint{font-size:11px;color:#a88;text-align:right;margin-top:4px}
 /* カスタマイズ */
 #custom{justify-content:flex-start;align-items:flex-start;background:none}
 #custom .box{position:absolute;left:20px;top:20px;bottom:20px;width:400px;overflow:auto;max-width:none}
@@ -98,7 +100,7 @@ body.touch #help{display:none}
       高速回転の摩擦でおでんは温まる。ちょうどよく煮えれば絶品に！
     </div>
   </div>
-  <div id="story" class="screen hidden"><div class="box story"><div id="storyText"></div><div style="text-align:right"><button id="bStoryNext">次へ ▶</button></div></div></div>
+  <div id="story" class="screen hidden"><div class="box story"><div id="storyText"></div><div style="text-align:right"><button id="bStoryNext">次へ ▶</button></div><div class="tapHint">画面タップでも進めます</div></div></div>
   <div id="custom" class="screen hidden"><div class="box">
     <h2 style="margin:0 0 4px">おでんを組む</h2><div style="font-size:13px;color:#d9b48a">串に刺す具を上・中・下から選ぼう（同じ具も可）</div>
     <div id="slots"></div>
@@ -180,17 +182,31 @@ const surf=r=>plateY+0.015*r*r;
     const len=p.distanceTo(top),rope=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,len,6),mat(0xc9a46a));
     rope.position.copy(p).add(top).multiplyScalar(.5);rope.lookAt(top);rope.rotateX(Math.PI/2);scene.add(rope)}
 }
-// おでん鍋（皿の下を囲む）と仕切り
+// おでん鍋（皿の下を囲む）：出汁を張った大鍋＋仕切り＋煮えているおでん
+const BROTH_Y=-0.85;
+const potDeco=[];
 {
-  const pot=new THREE.Mesh(new THREE.CylinderGeometry(8,7.2,3.2,64,1,true),mat(0x2a2a2e,{metalness:.6,roughness:.4,side:THREE.DoubleSide}));
-  pot.position.y=-2.6;pot.receiveShadow=true;scene.add(pot);
-  const bottom=new THREE.Mesh(new THREE.CircleGeometry(7.2,64),mat(0x1a1a1c));bottom.rotation.x=-Math.PI/2;bottom.position.y=-4.2;scene.add(bottom);
-  const broth=new THREE.Mesh(new THREE.CircleGeometry(7.9,64),mat(0xb8782a,{roughness:.15,transparent:true,opacity:.9}));
-  broth.rotation.x=-Math.PI/2;broth.position.y=-1.5;broth.receiveShadow=true;scene.add(broth);
-  for(let i=0;i<8;i++){const a=i/8*Math.PI*2,w=new THREE.Mesh(new THREE.BoxGeometry(3,1.2,.1),mat(0x8a8a90,{metalness:.7,roughness:.3}));
-    w.position.set(Math.cos(a)*6.3,-1.2,Math.sin(a)*6.3);w.rotation.y=-a;scene.add(w)}
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),mat(0x3b2416));floor.rotation.x=-Math.PI/2;floor.position.y=-4.25;floor.receiveShadow=true;scene.add(floor);
-  const potRim=new THREE.Mesh(new THREE.TorusGeometry(8,.12,8,96),mat(0x444448,{metalness:.7}));potRim.rotation.x=Math.PI/2;potRim.position.y=-1;scene.add(potRim);
+  const metal=mat(0xd6d1c6,{metalness:.35,roughness:.35,side:THREE.DoubleSide});
+  const wall=new THREE.Mesh(new THREE.CylinderGeometry(8.2,7.9,2.6,72,1,true),metal);
+  wall.position.y=-1.85;wall.receiveShadow=true;scene.add(wall);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(8.2,.16,10,96),mat(0xe4dfd4,{metalness:.4,roughness:.3}));rim.rotation.x=Math.PI/2;rim.position.y=-.55;scene.add(rim);
+  // 持ち手
+  for(const s of[-1,1]){const h=new THREE.Mesh(new THREE.TorusGeometry(.55,.1,8,20,Math.PI),mat(0x2a1a10,{roughness:.6}));h.position.set(s*8.55,-.75,0);h.rotation.set(0,Math.PI/2,s>0?-Math.PI/2:Math.PI/2);scene.add(h)}
+  // 出汁（琥珀色・少し光る）
+  const broth=new THREE.Mesh(new THREE.CircleGeometry(8.05,72),new THREE.MeshStandardMaterial({color:0x9a6424,emissive:0x3a1c04,emissiveIntensity:.35,roughness:.08,metalness:.15}));
+  broth.rotation.x=-Math.PI/2;broth.position.y=BROTH_Y;broth.receiveShadow=true;scene.add(broth);
+  // 仕切り（出汁から少し出ている金属板）
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8,w=new THREE.Mesh(new THREE.BoxGeometry(3.6,.5,.06),mat(0xdcd7cc,{metalness:.35,roughness:.3}));
+    w.position.set(Math.cos(a)*6.15,BROTH_Y+.12,Math.sin(a)*6.15);w.rotation.y=-a;w.castShadow=true;scene.add(w)}
+  // 煮えているおでん（飾り）
+  const kinds=['daikon','egg','konnyaku','chikuwa','tako','hanpen','daikon','egg'];
+  for(let i=0;i<8;i++)for(let k=0;k<2;k++){
+    const a=i/8*Math.PI*2+(k?.18:-.18),r=k?6.9:5.4,p=kinds[(i+k*3)%kinds.length];
+    const m=pieceMesh(p);m.scale.setScalar(1.1);
+    m.position.set(Math.cos(a)*r,BROTH_Y+.05,Math.sin(a)*r);m.rotation.set(p==='chikuwa'?Math.PI/2:0,Math.random()*6,0);
+    scene.add(m);potDeco.push({m,ph:Math.random()*6})}
+  // カウンター（木）
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),mat(0x5a3a22,{roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=-3.15;floor.receiveShadow=true;scene.add(floor);
 }
 // 提灯
 function lantern(x,y,z,s=1){
@@ -207,7 +223,7 @@ lantern(-5,6,-3);lantern(5.5,6.5,-4,.8);
 const steamTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 const steams=[];
 for(let i=0;i<40;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:steamTex,transparent:true,depthWrite:false,opacity:.35}));resetSteam(s,true);scene.add(s);steams.push(s)}
-function resetSteam(s,init){const a=Math.random()*Math.PI*2,r=5+Math.random()*2.6;s.position.set(Math.cos(a)*r,-1.4+(init?Math.random()*5:0),Math.sin(a)*r);s.scale.setScalar(1+Math.random());s.userData.v=.4+Math.random()*.5}
+function resetSteam(s,init){const a=Math.random()*Math.PI*2,r=5+Math.random()*2.6;s.position.set(Math.cos(a)*r,BROTH_Y+(init?Math.random()*5:0),Math.sin(a)*r);s.scale.setScalar(1+Math.random());s.userData.v=.4+Math.random()*.5}
 
 // 鍋に浮かぶおでん（飾り）
 const deco=[];
@@ -257,7 +273,9 @@ function msg(t,d=1.2){$('msg').textContent=t;msgT=d}
 let storyQ=[],storyDone=null;
 function story(lines,done){storyQ=[...lines];storyDone=done;show('story');nextLine()}
 function nextLine(){if(!storyQ.length){storyDone();return}const [w,t]=storyQ.shift();$('storyText').innerHTML=`<p class="who">${w}</p><p>${t}</p>`}
-$('bStoryNext').onclick=nextLine;
+// 画面のどこをタップ／クリックしても次へ進む（ボタンも同じ動き）
+$('story').addEventListener('click',nextLine);
+addEventListener('keydown',e=>{if(!$('story').classList.contains('hidden')&&(e.code==='Enter'||e.code==='Space'))nextLine()});
 $('bStart').onclick=()=>{stage=0;story(STAGES[0].intro,openCustom)};
 
 // ---- カスタマイズ ----
@@ -393,8 +411,8 @@ function physics(dt){
   // 場外落下
   for(const f of fs){
     if(f.state==='out'){f.vy-=14*dt;f.y+=f.vy*dt;f.pos.addScaledVector(f.vel,dt);
-      if(f.y<-1.5&&!f.splashed){f.splashed=1;f.vel.set(0,0);burst(f.pos.x,-1.4,f.pos.y,0xd89a40,24,3)}
-      if(f.y<-1.55){f.y=-1.55;f.vy=0}}
+      if(f.y<BROTH_Y&&!f.splashed){f.splashed=1;f.vel.set(0,0);burst(f.pos.x,BROTH_Y+.1,f.pos.y,0xd89a40,24,3)}
+      if(f.y<BROTH_Y-.3){f.y=BROTH_Y-.3;f.vy=0}}
   }
 }
 function crumble(f){
@@ -481,7 +499,7 @@ function loop(){
     if(phase==='fight')physics(dt);
     else{ // 決着後も少し動かす
       for(const f of[P,E])if(f.state==='spin'){f.vel.multiplyScalar(1-2*dt);f.pos.addScaledVector(f.vel,dt);f.spin-=dt*2}
-      for(const f of[P,E])if(f.state==='out'){f.vy-=14*dt;f.y=Math.max(-1.55,f.y+f.vy*dt);if(f.y>-1.5)f.pos.addScaledVector(f.vel,dt)}
+      for(const f of[P,E])if(f.state==='out'){f.vy-=14*dt;f.y=Math.max(BROTH_Y-.3,f.y+f.vy*dt);if(f.y>BROTH_Y)f.pos.addScaledVector(f.vel,dt)}
       endT-=dt;if(endT<=0)showResult();
     }
     animateOden(P,dt,t);animateOden(E,dt,t);
@@ -491,11 +509,12 @@ function loop(){
   if(preview){preview.o=preview;preview.spin.rotation.y+=dt*6}
   // エフェクト
   for(const f of fx){f.t-=dt;f.v.y-=f.g*dt;f.m.position.addScaledVector(f.v,dt);if(f.rv){f.m.rotation.x+=f.rv*dt;f.m.rotation.z+=f.rv*dt}
-    const floorY=Math.hypot(f.m.position.x,f.m.position.z)<PLATE_R?surf(Math.hypot(f.m.position.x,f.m.position.z))+.1:-1.5;
+    const floorY=Math.hypot(f.m.position.x,f.m.position.z)<PLATE_R?surf(Math.hypot(f.m.position.x,f.m.position.z))+.1:BROTH_Y;
     if(f.m.position.y<floorY){f.m.position.y=floorY;f.v.multiplyScalar(.4);f.v.y=Math.abs(f.v.y)*.3}
     if(f.t<=0&&!f.keep){scene.remove(f.m)}}
   fx=fx.filter(f=>f.t>0||f.keep);
-  for(const s of steams){s.position.y+=s.userData.v*dt;s.material.opacity=.3*(1-(s.position.y+1.4)/5);if(s.position.y>3.6)resetSteam(s)}
+  for(const d of potDeco)d.m.position.y=BROTH_Y+.05+Math.sin(t*1.6+d.ph)*.04;
+  for(const s of steams){s.position.y+=s.userData.v*dt;s.material.opacity=.3*(1-(s.position.y-BROTH_Y)/5);if(s.position.y>BROTH_Y+5)resetSteam(s)}
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent=''}
   renderer.render(scene,camera);
 }

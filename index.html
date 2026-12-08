@@ -85,12 +85,18 @@ button.reroll{font-size:13px;padding:5px 14px;margin:0;background:#4a3424;border
 /* 松：深緑に金縁 */
 .augCard.t2{background:linear-gradient(#173a2c,#0e2a1e);border:3px solid #e8c25a;box-shadow:0 0 16px #e8c25a88,inset 0 0 20px #e8c25a22}.t2 .tierBadge,.augTier.t2{background:linear-gradient(#fff1b0,#d9a63a);color:#3a2a00;box-shadow:0 0 8px #e8c25a}
 .augCard.t2 b{color:#ffe38a}
-/* 極：漆黒に虹色に輝く金 */
+/* 極：金箔＋光のスイープ＋きらめき（きらめきは四隅だけ・文字より背面） */
 @keyframes kiwami{0%{filter:hue-rotate(0)}100%{filter:hue-rotate(360deg)}}
-@keyframes kiwamiGlow{0%,100%{box-shadow:0 0 18px #ffd34e,0 0 40px #ff6a3a88}50%{box-shadow:0 0 28px #fff3a0,0 0 60px #ff3ad088}}
-.augCard.t3{background:radial-gradient(circle at 50% 0,#4a2a08,#120806 70%);border:3px solid transparent;background-clip:padding-box;outline:3px solid #ffd34e;animation:kiwamiGlow 1.6s infinite}
-.augCard.t3 b{color:#fff3a0;text-shadow:0 0 8px #ffb400}
-.t3 .tierBadge,.augTier.t3{background:linear-gradient(90deg,#ff5a5a,#ffd34e,#5aff8a,#5ac8ff,#d05aff,#ff5a5a);color:#fff;text-shadow:0 1px 2px #000;animation:kiwami 3s linear infinite;font-size:15px}
+@keyframes kwSweep{0%{left:-60%}60%,100%{left:130%}}
+@keyframes kwTwinkle{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1)}}
+.augCard.t3{background:linear-gradient(135deg,#7a5400,#ffe28a 30%,#b07a10 50%,#fff0b0 70%,#8a5a00);border:3px solid #fff3c0;box-shadow:0 0 24px #ffd34e,0 0 50px #ff9a00aa}
+.augCard.t3:hover{background:linear-gradient(135deg,#8a6400,#fff0a0 30%,#c08a20 50%,#fff8c8 70%,#9a6a00)}
+.augCard.t3>*:not(.kwFx):not(.tierBadge){position:relative;z-index:2}
+.augCard.t3 b{color:#3a1a00;text-shadow:0 1px 0 #fff8}.augCard.t3 .ad{color:#3a2200;font-weight:bold}.augCard.t3 .ah{color:#5a2a00}
+.kwFx{position:absolute;inset:0;border-radius:9px;overflow:hidden;pointer-events:none;z-index:1}
+.kwFx::before{content:'';position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(90deg,transparent,#fff9,transparent);transform:skewX(-20deg);animation:kwSweep 2.2s infinite}
+.kwFx i{position:absolute;color:#fff;font-style:normal;font-size:14px;line-height:1;text-shadow:0 0 6px #fff;animation:kwTwinkle 1.4s infinite}
+.t3 .tierBadge,.augTier.t3{background:linear-gradient(90deg,#ff5a5a,#ffd34e,#5aff8a,#5ac8ff,#d05aff,#ff5a5a);color:#fff;text-shadow:0 1px 2px #000;animation:kiwami 3s linear infinite;font-size:15px;z-index:3}
 .augChip.t0{border-color:#5e4a40}.augChip.t1{border-color:#5f7a4c}.augChip.t2{border-color:#e8c25a}.augChip.t3{border-color:#ffd34e;box-shadow:0 0 6px #ffd34e}
 .augChip{display:inline-block;background:#3a2418;border:1px solid #9b6bff;border-radius:10px;padding:2px 8px;margin:2px;font-size:12px}
 @media (max-width:700px){.augCard{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px}.augCard .ai{font-size:30px}.augCard b{margin:0}#augCards{gap:8px;margin:10px 0}}
@@ -804,7 +810,7 @@ function pickAug(cont){
   $('augCards').className='t'+tier;
   const render=()=>{
     $('augCards').innerHTML=slots.map((sl,i)=>{const a=AM[sl.id],own=run.augs.filter(x=>x.id===sl.id).length;
-      return `<div class="augWrap"><div class="augCard t${tier}" data-i="${i}"><div class="tierBadge">${T.n}</div><div class="ai">${a.icon}</div><b>${a.name}</b><div class="ad">${augDesc(sl.id,tier)}</div>${own?`<div class="ah">所持中×${own}（重ねがけ）</div>`:''}</div>
+      return `<div class="augWrap"><div class="augCard t${tier}" data-i="${i}"><div class="tierBadge">${T.n}</div>${tier===3?'<div class="kwFx"><i style="top:6px;left:7px">✦</i><i style="top:6px;right:7px;animation-delay:.5s">✧</i><i style="bottom:6px;left:7px;animation-delay:.9s">✧</i><i style="bottom:6px;right:7px;animation-delay:.3s">✦</i></div>':''}<div class="ai">${a.icon}</div><b>${a.name}</b><div class="ad">${augDesc(sl.id,tier)}</div>${own?`<div class="ah">所持中×${own}（重ねがけ）</div>`:''}</div>
        <button class="reroll" data-i="${i}" ${sl.rr?'disabled':''}>${sl.rr?'リロール済み':'🎲 リロール'}</button></div>`}).join('');
     $('augCards').querySelectorAll('.augCard').forEach(c=>c.onclick=()=>{const id=slots[+c.dataset.i].id;run.augs.push({id,t:tier});msg(`${AM[id].icon} ${AM[id].name}（${T.n}）`,1.4);cont()});
     $('augCards').querySelectorAll('.reroll').forEach(b=>b.onclick=e=>{e.stopPropagation();const sl=slots[+b.dataset.i];if(sl.rr)return;sl.id=draw();sl.rr=true;render()});

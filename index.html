@@ -555,7 +555,7 @@ function playerMod(){
   const b=run.boost;m.hp*=1+b.hp/100;m.atk*=1+b.atk/100;m.weight*=1+b.w/100;m.decay/=1+b.stam/100;m.spinMul*=1+b.spin/100;m.speed*=1+b.speed/100;
   return m;
 }
-function enemyMod(st){const m=baseMod();m.hp*=st.mult;m.atk*=st.mult;if(st.boss){m.size*=1.12}return m}
+function enemyMod(st){const m=baseMod();m.hp*=st.mult;m.atk*=st.mult;if(st.boss){m.size*=stage===STAGES.length-1?1.45:1.12}return m}
 
 // ---- 試合 ----
 function makeFighter(parts,isP,spin){

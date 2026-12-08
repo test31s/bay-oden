@@ -230,7 +230,7 @@ const STAGES=[
   {name:'おでん帝王・クロガネ',round:'全国大会 決勝 ボス',boss:1,parts:['lid','can','oni'],spin:116,aggr:.9,smart:1,mult:2.2,
    intro:[['ナレーション','ついに決勝。闇の大鍋から、ベイおでん界の帝王が姿を現した。'],['クロガネ','鍋ぶた、空き缶、鬼大根…強ければ具は何でもいい。それがベイおでんの真理だ。'],['クロガネ','屋台の情けなど、この鉄の串で粉々にしてくれる。'],['テツ','違う。おでんは食う人のためにある。この一回転で、それを証明してやる！']]},
 ];
-const ENDING=[['クロガネ','……馬鹿な。俺の鉄串が…出汁のしみた大根に負けるだと…'],['テツ','（ひと口食べて）……うめぇ。俺のおでん、こんなにうまくなってたのか。'],['ナレーション','ベイおでん日本一の称号を得たテツの屋台には、翌日から長い行列ができたという。'],['ナレーション','―― 完 ――　ご試遊ありがとうございました！']];
+const ENDING=[['クロガネ','……馬鹿な。俺の鉄串が…出汁のしみた大根に負けるだと…'],['テツ','（ひと口食べて）……うめぇ。俺のおでん、こんなにうまくなってたのか。'],['ナレーション','ベイおでん日本一の称号を得たテツの屋台には、翌日から長い行列ができたという。'],['ナレーション','～ 完 ～']];
 
 // ================= 3D シーン =================
 const renderer=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true});
@@ -436,7 +436,7 @@ function msg(t,d=1.2){$('msg').textContent=t;msgT=d}
 
 // ---- タイトル / ストーリー ----
 let storyLines=[],storyIdx=-1,storyDone=null;
-function story(lines,done){storyLines=[...lines];storyIdx=-1;storyDone=done;$('storyProg').innerHTML=progressHTML();show('story');nextLine()}
+function story(lines,done){$('msg').textContent='';msgT=0;storyLines=[...lines];storyIdx=-1;storyDone=done;$('storyProg').innerHTML=progressHTML();show('story');nextLine()}
 function drawLine(){
   const [w,t]=storyLines[storyIdx];
   $('storyText').innerHTML=`<p class="who">${w}</p><p>${t}</p>`;

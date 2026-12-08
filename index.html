@@ -21,6 +21,8 @@ button.ghost{background:rgba(0,0,0,.4);border-color:#a88}
 .story p{font-size:17px;line-height:1.8;margin:0 0 10px}
 .story .who{color:#ffcf6b;font-weight:bold}
 #story{cursor:pointer}
+#bTitle{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20;font-size:13px;padding:6px 14px;margin:0;background:rgba(30,18,12,.85);border:1px solid #a88;font-weight:normal}
+@media (max-width:700px){#bTitle{top:108px;left:6px;transform:none;font-size:12px;padding:5px 10px}}
 .tapHint{font-size:11px;color:#a88;text-align:right;margin-top:4px}
 /* カスタマイズ */
 #custom{justify-content:flex-start;align-items:flex-start;background:none}
@@ -109,6 +111,7 @@ body.touch #help{display:none}
   </div></div>
   <div id="result" class="screen hidden"><div class="box taste" id="resultBox"></div></div>
 </div>
+<button id="bTitle" class="hidden">⌂ タイトル</button>
 <div id="hud" class="hidden">
   <div class="pl" id="hudP"></div><div class="pl e" id="hudE"></div>
 </div>
@@ -266,7 +269,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventD
 addEventListener('keyup',e=>keys[e.code]=false);
 $('cv').addEventListener('pointerdown',()=>{if(phase==='launch')shoot()});
 
-function show(id){for(const s of['title','story','custom','result'])$(s).classList.toggle('hidden',s!==id)}
+function show(id){for(const s of['title','story','custom','result'])$(s).classList.toggle('hidden',s!==id);$('bTitle').classList.toggle('hidden',id==='title')}
 function msg(t,d=1.2){$('msg').textContent=t;msgT=d}
 
 // ---- タイトル / ストーリー ----
@@ -458,13 +461,24 @@ function showResult(){
   const last=stage===STAGES.length-1;
   $('resultBox').innerHTML=`<div style="font-size:30px;font-weight:bold">${results.win?'🏆 勝利':'💥 敗北'}　<span style="font-size:18px">${results.why}</span></div>
    <div style="margin-top:14px">🍢 試食タイム</div><div class="big">${rate}</div><div>温度 ${t}℃</div><div style="font-size:15px;color:#e8cfa8;margin-top:6px">${cmt}</div>
-   <div style="margin-top:18px">${results.win?(last?'<button id="rNext">エンディングへ</button>':'<button id="rNext">次の大会へ ▶</button>'):'<button id="rRetry">再挑戦</button>'}<button class="ghost" id="rCustom">串を組み直す</button></div>`;
+   ${results.win?'':`<div style="margin-top:16px;font-size:26px;font-weight:bold;color:#ff8a6a">GAME OVER</div><div style="font-size:14px;color:#e8cfa8">${STAGES[stage].name}に敗れ、テツの挑戦はここで終わった…</div>`}
+   <div style="margin-top:18px">${results.win?(last?'<button id="rNext">エンディングへ</button>':'<button id="rNext">次の大会へ ▶</button>'):'<button id="rTitle">タイトルへ</button>'}</div>`;
   show('result');
-  if($('rNext'))$('rNext').onclick=()=>{clearOdens();if(last){story(ENDING,()=>{phase='title';show('title');$('hud').classList.add('hidden')})}else{stage++;story(STAGES[stage].intro,openCustom)}};
-  if($('rRetry'))$('rRetry').onclick=startMatch;
-  $('rCustom').onclick=openCustom;
-  if(!results.win)$('rCustom').textContent='串を組み直して再挑戦';
+  if($('rNext'))$('rNext').onclick=()=>{clearOdens();if(last){story(ENDING,goTitle)}else{stage++;story(STAGES[stage].intro,openCustom)}};
+  if($('rTitle'))$('rTitle').onclick=goTitle;
 }
+// タイトルへ戻る（進行状況はリセット）
+function goTitle(){
+  clearOdens();phase='title';stage=0;
+  for(const id of['hud','gauge','help'])$(id).classList.add('hidden');
+  showTouch(false);$('msg').textContent='';
+  show('title');
+}
+$('bTitle').addEventListener('click',e=>{
+  e.stopPropagation();
+  if(phase==='title')return;
+  if(confirm('タイトルに戻りますか？\n（ここまでの進行は失われます）'))goTitle();
+});
 
 function updateHud(){
   const h=(f,label)=>`<div class="n">${label}</div>

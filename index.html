@@ -516,7 +516,8 @@ function renderCustom(){
   if(preview)scene.remove(preview.root);
   preview=makeOden(myParts);preview.root.position.set(1.2,surf(1.2),0);preview.root.scale.setScalar(playerMod().size);
 }
-$('bFight').onclick=()=>{run.built=true;startMatch()};
+// 串を組んだら、最初の試合の前にこだわりを1つ選ぶ（合計4回：開始時＋第2・第5・第8試合の後）
+$('bFight').onclick=()=>{run.built=true;clearOdens();prog={type:'start',i:0};pickAug(startMatch)};
 
 function clearOdens(){for(const o of[P,E])if(o)scene.remove(o.o.root);if(preview)scene.remove(preview.root);preview=null;P=E=null;for(const f of fx)scene.remove(f.m);fx=[]}
 
@@ -555,7 +556,7 @@ const NIKOMI=[
 ];
 const NK_STEP=5;              // 出汁の素1つで +5%
 const NK_WIN=3,NK_LOSE=1;     // 勝利で3つ・敗北で1つもらえる（余りは持ち越し）
-const AUG_AT=[1,4,7];         // こだわりを選べるのは第2・第5（ボス）・第8試合に勝った後の3回
+const AUG_AT=[1,4,7];         // 試合後にこだわりを選べるのは第2・第5（ボス）・第8試合に勝った後の3回（＋開始時の1回で合計4回）
 let run;
 function resetRun(){run={tries:MAX_TRIES,augs:[],wins:0,boost:{hp:0,atk:0,w:0,stam:0,spin:0,speed:0},dashi:0,built:false}}
 resetRun();
@@ -763,6 +764,8 @@ function resultTail(last){
 let prog={type:'match',i:0};
 function progressHTML(){
   let h='<div class="prog">';
+  { const sDone=stage>0||run.augs.length>0,sCur=prog.type==='start';
+    h+=`<div class="pn a ${sDone?'done':''} ${sCur?'cur':''}" title="開始時のこだわり選択">✦</div>`}
   for(let i=0;i<STAGES.length;i++){
     const st=STAGES[i];
     const mDone=i<stage||(i===stage&&prog.type==='aug'&&prog.win),mCur=prog.type==='match'&&i===stage;
@@ -770,7 +773,7 @@ function progressHTML(){
     if(i<STAGES.length-1&&AUG_AT.includes(i)){const aDone=i<stage,aCur=prog.type==='aug'&&i===stage;
       h+=`<div class="pn a ${aDone?'done':''} ${aCur?'cur':''}" title="こだわり選択">✦</div>`}
   }
-  const where=prog.type==='match'?`第${stage+1}試合（全${STAGES.length}試合）${STAGES[stage].round}`:`第${stage+1}試合の後：${AUG_AT.includes(stage)&&prog.win?'煮込み・こだわり選択':'煮込み'}`;
+  const where=prog.type==='start'?'試合の前：こだわり選択':prog.type==='match'?`第${stage+1}試合（全${STAGES.length}試合）${STAGES[stage].round}`:`第${stage+1}試合の後：${AUG_AT.includes(stage)&&prog.win?'煮込み・こだわり選択':'煮込み'}`;
   return h+`</div><div class="progLbl">${where}　<span>● 試合　◆ こだわり選択</span></div>`;
 }
 
@@ -805,7 +808,7 @@ function openNikomi(cont,retry){
 
 // 試合後のこだわり3択
 function pickAug(cont){
-  if(prog.type!=='aug')prog={type:'match',i:stage}; // 敗北後は同じ試合への再挑戦
+  if(prog.type!=='aug'&&prog.type!=='start')prog={type:'match',i:stage}; // 敗北後は同じ試合への再挑戦
   $('augProg').innerHTML=progressHTML();
   const tier=rollTier(),T=TIERS[tier];
   const seen=new Set();const draw=()=>{const c=AUGS.filter(a=>!seen.has(a.id));const a=c[Math.random()*c.length|0];seen.add(a.id);return a.id};

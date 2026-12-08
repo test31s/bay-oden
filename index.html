@@ -16,6 +16,7 @@ h1{font-size:64px;margin:0;letter-spacing:.08em;color:#ffcf6b;text-shadow:0 4px 
 .sub{color:#f3d9b0;margin:8px 0 30px}
 button{font-family:inherit;font-size:18px;padding:12px 28px;border-radius:12px;border:2px solid #ffcf6b;background:linear-gradient(#d2561f,#9c3210);color:#fff;font-weight:bold;cursor:pointer;margin:6px}
 button:hover{filter:brightness(1.15)}
+button:disabled{opacity:.35;cursor:default;filter:none}
 button.ghost{background:rgba(0,0,0,.4);border-color:#a88}
 .box{touch-action:pan-y;background:rgba(30,18,12,.92);border:2px solid #7a4a28;border-radius:16px;padding:22px 28px;max-width:640px}
 .story p{font-size:17px;line-height:1.8;margin:0 0 10px}
@@ -124,7 +125,7 @@ body.touch #help{display:none}
       高速回転の摩擦でおでんは温まる。ちょうどよく煮えれば絶品に！
     </div>
   </div>
-  <div id="story" class="screen hidden"><div class="box story"><div id="storyText"></div><div style="text-align:right"><button id="bStoryNext">次へ ▶</button></div><div class="tapHint">画面タップでも進めます</div><div id="storyProg"></div></div></div>
+  <div id="story" class="screen hidden"><div class="box story"><div id="storyText"></div><div style="display:flex;align-items:center;justify-content:space-between"><button id="bStoryBack" class="ghost">◀ 戻る</button><span id="storyCount" style="font-size:12px;color:#a88"></span><button id="bStoryNext">次へ ▶</button></div><div class="tapHint">画面タップでも進めます（← → キーでも操作可）</div><div id="storyProg"></div></div></div>
   <div id="custom" class="screen hidden"><div class="box">
     <h2 style="margin:0 0 4px">おでんを組む</h2><div style="font-size:13px;color:#d9b48a">串に刺す具を上・中・下から選ぼう（同じ具も可）</div>
     <div id="slots"></div>
@@ -407,12 +408,25 @@ function show(id){for(const s of['title','story','custom','result','aug','nikomi
 function msg(t,d=1.2){$('msg').textContent=t;msgT=d}
 
 // ---- タイトル / ストーリー ----
-let storyQ=[],storyDone=null;
-function story(lines,done){storyQ=[...lines];storyDone=done;$('storyProg').innerHTML=progressHTML();show('story');nextLine()}
-function nextLine(){if(!storyQ.length){storyDone();return}const [w,t]=storyQ.shift();$('storyText').innerHTML=`<p class="who">${w}</p><p>${t}</p>`}
+let storyLines=[],storyIdx=-1,storyDone=null;
+function story(lines,done){storyLines=[...lines];storyIdx=-1;storyDone=done;$('storyProg').innerHTML=progressHTML();show('story');nextLine()}
+function drawLine(){
+  const [w,t]=storyLines[storyIdx];
+  $('storyText').innerHTML=`<p class="who">${w}</p><p>${t}</p>`;
+  $('bStoryBack').disabled=storyIdx<=0;
+  $('storyCount').textContent=`${storyIdx+1} / ${storyLines.length}`;
+}
+function nextLine(){if(storyIdx>=storyLines.length-1){storyDone();return}storyIdx++;drawLine()}
+function prevLine(){if(storyIdx>0){storyIdx--;drawLine()}}
 // 画面のどこをタップ／クリックしても次へ進む（ボタンも同じ動き）
 $('story').addEventListener('click',nextLine);
-addEventListener('keydown',e=>{if(!$('story').classList.contains('hidden')&&(e.code==='Enter'||e.code==='Space'))nextLine()});
+// 戻るボタン（画面タップの「次へ」に伝わらないようにする）
+$('bStoryBack').addEventListener('click',e=>{e.stopPropagation();prevLine()});
+addEventListener('keydown',e=>{
+  if($('story').classList.contains('hidden'))return;
+  if(e.code==='Enter'||e.code==='Space'||e.code==='ArrowRight')nextLine();
+  else if(e.code==='ArrowLeft'||e.code==='Backspace'){e.preventDefault();prevLine()}
+});
 $('bStart').onclick=()=>{stage=0;resetRun();prog={type:'match',i:0};story(STAGES[0].intro,openCustom)};
 
 // ---- カスタマイズ ----

@@ -271,9 +271,12 @@ const SND=(()=>{
   // ---- BGM（和風の5音音階を8分音符で並べたパターン）----
   const YO=[0,2,5,7,9],IN=[0,1,5,7,8];
   const TRACKS={
-    title:{bpm:96, root:62,sc:YO,ins:'flute',
+    title:{bpm:138,root:57,sc:YO,ins:'lead',gtr:1,
       mel:'7 - 9 7 5 - 4 5 | 7 - 8 - 7 . . . | 5 - 7 5 4 - 2 4 | 5 - - - . . . . | 7 - 9 7 5 - 4 5 | 7 - 8 - 9 . 8 . | 7 5 4 2 4 - 5 - | 2 - - - . . . .',
-      bass:'0 . 0 . 3 . 3 . | 2 . 2 . 4 . 4 .',drum:'T . s . k . s . | T . s s k . s .'},
+      bass:'0 0 0 0 0 0 0 0 | 3 3 3 3 3 3 3 3 | 2 2 2 2 2 2 2 2 | 4 4 4 4 3 3 3 3',drum:'K h S h K K S h | K h S h K K S S'},
+    ending:{bpm:68,root:62,sc:YO,ins:'flute',
+      mel:'4 - 5 7 5 - - - | 4 . 2 . 4 - - - | 5 - 7 8 7 - 5 - | 4 - - - - - . . | 7 - 8 9 8 - 7 - | 5 . 4 . 5 - - - | 4 - 2 1 2 - 4 - | 0 - - - - - . .',
+      bass:'0 . 2 . 4 . 2 . | 3 . 5 . 7 . 5 . | 1 . 3 . 5 . 3 . | 2 . 4 . 6 . 4 .',drum:'T . . . . . . . | . . . . . . . . | T . . . . . . . | . . . . k . . .'},
     story:{bpm:76,root:62,sc:YO,ins:'koto',
       mel:'5 . 7 . 4 . 5 . | 2 . . . 4 . . . | 5 . 7 . 8 . 7 . | 5 . . . . . . . | 4 . 5 . 2 . 4 . | 0 . . . 2 . . . | 4 . 2 . 1 . 2 . | 0 . . . . . . .',
       bass:'0 . . . . . . . | 3 . . . . . . . | 2 . . . . . . . | 4 . . . . . . .',drum:'. . . . . . . . | . . . . . . . .'},
@@ -292,9 +295,17 @@ const SND=(()=>{
   };
   for(const k in TRACKS){const tr=TRACKS[k];for(const p of['mel','bass','drum'])tr[p]=tr[p].replace(/\|/g,'').trim().split(/\s+/)}
   const deg=(tr,n,oct=0)=>{n=+n;return tr.root+oct*12+tr.sc[((n%5)+5)%5]+12*Math.floor(n/5)};
+  let shaper=null;
+  function distTone(f,t,dur,vol,type='sawtooth'){ // 歪ませたギター風
+    if(!shaper){shaper=ctx.createWaveShaper();const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;c[i]=Math.tanh(x*6)}shaper.curve=c;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;shaper.connect(lp);lp.connect(bgmBus)}
+    const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(shaper);env(g,t,.005,vol,dur,.5,.04,dur*.8);o.start(t);o.stop(t+dur+.2)}
+  const kick=t=>{tone(bgmBus,{type:'sine',f:150,glide:42,t,dur:.22,vol:.9})};
+  const snare=t=>{noise(bgmBus,{t,dur:.14,vol:.35,type:'bandpass',f:1800,q:.7});tone(bgmBus,{type:'triangle',f:210,glide:150,t,dur:.08,vol:.2})};
+  const hat=t=>noise(bgmBus,{t,dur:.03,vol:.08,f:9000});
   function voice(tr,m,t,len){
     const f=mtof(m);
     if(tr.ins==='flute'){tone(bgmBus,{type:'sine',f,t,dur:len*.95,vol:.22,a:.04,sus:.7,vib:.012});tone(bgmBus,{type:'triangle',f:f*2,t,dur:len*.9,vol:.04,a:.05,sus:.6})}
+    else if(tr.ins==='lead'){distTone(f,t,Math.min(.9,len),.09,'square');tone(bgmBus,{type:'sawtooth',f,t,dur:Math.min(.9,len),vol:.05,a:.01,sus:.6,vib:.008})}
     else if(tr.ins==='koto'){tone(bgmBus,{type:'triangle',f,t,dur:Math.min(1.2,len+.6),vol:.26});tone(bgmBus,{type:'sawtooth',f,t,dur:.25,vol:.06,cut:3000})}
     else {tone(bgmBus,{type:'sawtooth',f,t,dur:Math.min(.5,len+.15),vol:.13,cut:2600,q:4});tone(bgmBus,{type:'triangle',f,t,dur:.3,vol:.12})}
   }
@@ -303,8 +314,8 @@ const SND=(()=>{
     while(nextT<ctx.currentTime+.15){
       const t=nextT,mel=tr.mel,i=step%mel.length,tok=mel[i];
       if(tok!=='.'&&tok!=='-'){let n=1;while(mel[(i+n)%mel.length]==='-'&&n<mel.length)n++;voice(tr,deg(tr,tok,0),t,n*s8)}
-      const b=tr.bass[step%tr.bass.length];if(b!=='.')tone(bgmBus,{type:'triangle',f:mtof(deg(tr,b,-2)),t,dur:s8*1.6,vol:.1});
-      const d=tr.drum[step%tr.drum.length];if(d==='T')taiko(t);else if(d==='k')kane(t);else if(d==='s')shaker(t);
+      const b=tr.bass[step%tr.bass.length];if(b!=='.'){const bm=deg(tr,b,-2);tone(bgmBus,{type:'triangle',f:mtof(bm),t,dur:s8*1.6,vol:.1});if(tr.gtr){distTone(mtof(bm+12),t,s8*.9,.05);distTone(mtof(bm+19),t,s8*.9,.035)}}
+      const d=tr.drum[step%tr.drum.length];if(d==='K')kick(t);else if(d==='S')snare(t);else if(d==='h')hat(t);else if(d==='T')taiko(t);else if(d==='k')kane(t);else if(d==='s')shaker(t);
       step++;nextT+=s8;
     }
   }
@@ -867,7 +878,7 @@ function showResult(){
   show('result');
   // 勝利：煮込み →（決まった試合の後だけ）こだわり → 次の試合の会話 → そのまま試合
   const goNext=()=>{stage++;prog={type:'match',i:stage};story(STAGES[stage].intro,startMatch)};
-  if($('rNext'))$('rNext').onclick=()=>{clearOdens();if(last){story(run.tries<MAX_TRIES?ENDING:GOOD_ENDING,goTitle)}else{openNikomi(()=>AUG_AT.includes(stage)?pickAug(goNext):goNext())}};
+  if($('rNext'))$('rNext').onclick=()=>{clearOdens();if(last){story(run.tries<MAX_TRIES?ENDING:GOOD_ENDING,goTitle);SND.bgm('ending')}else{openNikomi(()=>AUG_AT.includes(stage)?pickAug(goNext):goNext())}};
   // 敗北（再挑戦あり）：煮込み → 同じ相手にそのまま再挑戦
   if($('rRetry'))$('rRetry').onclick=()=>{clearOdens();openNikomi(startMatch,true)};
   if($('rTitle'))$('rTitle').onclick=goTitle;

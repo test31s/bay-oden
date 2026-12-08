@@ -96,7 +96,7 @@ button.reroll{font-size:13px;padding:5px 14px;margin:0;background:#4a3424;border
 .kwFx{position:absolute;inset:0;border-radius:9px;overflow:hidden;pointer-events:none;z-index:1}
 .kwFx::before{content:'';position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(90deg,transparent,#fff9,transparent);transform:skewX(-20deg);animation:kwSweep 2.2s infinite}
 .kwFx i{position:absolute;color:#fff;font-style:normal;font-size:14px;line-height:1;text-shadow:0 0 6px #fff;animation:kwTwinkle 1.4s infinite}
-@keyframes kwDiag{0%{background-position:0 0}100%{background-position:-42.43px -42.43px}} /* 前と同じ動き（右下→左上へ流れる）。1周期(60px)ぶん斜めに動かして継ぎ目なくループ */
+@keyframes kwDiag{0%{background-position:0 0}100%{background-position:84.85px 0}} /* 1周期(60px)÷cos45° ぶん横に動かすと継ぎ目なくループ */
 .t3 .tierBadge,.augTier.t3{background:repeating-linear-gradient(135deg,#ff3a3a 0,#ff9a00 10px,#ffe600 20px,#2ad46a 30px,#2a9aff 40px,#a03aff 50px,#ff3a3a 60px);color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000;animation:kwDiag 2s linear infinite;font-size:15px;z-index:3}
 .augChip.t0{border-color:#5e4a40}.augChip.t1{border-color:#5f7a4c}.augChip.t2{border-color:#e8c25a}.augChip.t3{border-color:#ffd34e;box-shadow:0 0 6px #ffd34e}
 .augChip{display:inline-block;background:#3a2418;border:1px solid #9b6bff;border-radius:10px;padding:2px 8px;margin:2px;font-size:12px}

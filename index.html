@@ -10,7 +10,7 @@ html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-se
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
 .ui{position:fixed;inset:0;pointer-events:none}
 .ui>*{pointer-events:auto}
-.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,10,8,.55)}
+.screen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,10,8,.55)}
 .hidden{display:none!important}
 h1{font-size:64px;margin:0;letter-spacing:.08em;color:#ffcf6b;text-shadow:0 4px 0 #8a3b12,0 0 30px rgba(255,140,40,.6)}
 .sub{color:#f3d9b0;margin:8px 0 30px}
@@ -431,7 +431,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventD
 addEventListener('keyup',e=>keys[e.code]=false);
 $('cv').addEventListener('pointerdown',()=>{if(phase==='launch')shoot()});
 
-function show(id){for(const s of['title','story','custom','result','aug','nikomi'])$(s).classList.toggle('hidden',s!==id);$('bTitle').classList.toggle('hidden',id==='title')}
+function show(id){if(id){for(const h of['hud','gauge','help'])$(h).classList.add('hidden');$('msg').textContent='';msgT=0;showTouch(false)}for(const s of['title','story','custom','result','aug','nikomi'])$(s).classList.toggle('hidden',s!==id);$('bTitle').classList.toggle('hidden',id==='title')}
 function msg(t,d=1.2){$('msg').textContent=t;msgT=d}
 
 // ---- タイトル / ストーリー ----

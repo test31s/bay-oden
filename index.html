@@ -96,9 +96,11 @@ button.reroll{font-size:13px;padding:5px 14px;margin:0;background:#4a3424;border
 .kwFx{position:absolute;inset:0;border-radius:9px;overflow:hidden;pointer-events:none;z-index:1}
 .kwFx::before{content:'';position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(90deg,transparent,#fff9,transparent);transform:skewX(-20deg);animation:kwSweep 2.2s infinite}
 .kwFx i{position:absolute;color:#fff;font-style:normal;font-size:14px;line-height:1;text-shadow:0 0 6px #fff;animation:kwTwinkle 1.4s infinite}
-/* 極の札：斜めの虹（帯は固定）の色そのものが移り変わる */
+/* 極の札：大きな虹が左上→右下へ途切れず流れ続ける。
+   繰り返し幅160px（斜め方向）に合わせてタイルを226.27px角にし、160px分だけ斜めに動かすので継ぎ目・交差が出ない */
+@keyframes kwDiag{0%{background-position:0 0}100%{background-position:113.14px 113.14px}}
 @keyframes kwHue{to{filter:hue-rotate(360deg)}}
-.t3 .tierBadge,.augTier.t3{background:linear-gradient(135deg,#ff3a3a,#ff9a00,#ffe600,#2ad46a,#2a9aff,#a03aff);color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000;animation:kwHue 3s linear infinite;font-size:15px;z-index:3}
+.t3 .tierBadge,.augTier.t3{background:repeating-linear-gradient(135deg,#ff3a3a 0px,#ff9a00 27px,#ffe600 53px,#2ad46a 80px,#2a9aff 107px,#a03aff 133px,#ff3a3a 160px);background-size:226.27px 226.27px;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000;animation:kwDiag 2.5s linear infinite;font-size:15px;z-index:3}
 .augChip.t0{border-color:#5e4a40}.augChip.t1{border-color:#5f7a4c}.augChip.t2{border-color:#e8c25a}.augChip.t3{border-color:#ffd34e;box-shadow:0 0 6px #ffd34e}
 .augChip{display:inline-block;background:#3a2418;border:1px solid #9b6bff;border-radius:10px;padding:2px 8px;margin:2px;font-size:12px}
 @media (max-width:700px){.augCard{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px}.augCard .ai{font-size:30px}.augCard b{margin:0}#augCards{gap:8px;margin:10px 0}}
